@@ -4,6 +4,7 @@ const env = require('./config/env');
 const { query } = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const businessRoutes = require('./routes/businessRoutes');
+const publicRoutes = require('./routes/publicRoutes');
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.get('/api/health', async (req, res, next) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/business', businessRoutes);
+app.use('/api/public', publicRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found.' } });

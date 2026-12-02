@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Clock, Scissors, Link2, ArrowRight } from 'lucide-react';
+import { CalendarDays, Clock, Briefcase, Link2, ArrowRight } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -46,7 +46,7 @@ export default function DashboardPage() {
       <PageHeader title={`Welcome, ${user.name.split(' ')[0]}`} description={`Here is an overview of ${business.name}.`} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Kpi icon={Scissors} label="Active services" value={data.services?.length} tone="indigo" loading={loading} to="/dashboard/services" />
+        <Kpi icon={Briefcase} label="Active services" value={data.services?.length} tone="indigo" loading={loading} to="/dashboard/services" />
         <Kpi icon={Clock} label="Open days per week" value={openDays} tone="emerald" loading={loading} to="/dashboard/working-hours" />
         <Kpi icon={CalendarDays} label="Upcoming appointments" value="Soon" tone="slate" loading={false} />
       </div>

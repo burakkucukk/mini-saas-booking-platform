@@ -21,6 +21,15 @@ async function listByBusiness(businessId) {
   return rows.map(toModel);
 }
 
+async function findByDay(businessId, dayOfWeek) {
+  const { rows } = await query(
+    `SELECT day_of_week, start_time, end_time, break_start, break_end
+     FROM working_hours WHERE business_id = $1 AND day_of_week = $2`,
+    [businessId, dayOfWeek]
+  );
+  return rows[0] ? toModel(rows[0]) : null;
+}
+
 async function insert(db, businessId, day) {
   await run(
     db,
@@ -34,4 +43,4 @@ async function deleteAll(db, businessId) {
   await run(db, 'DELETE FROM working_hours WHERE business_id = $1', [businessId]);
 }
 
-module.exports = { listByBusiness, insert, deleteAll };
+module.exports = { listByBusiness, findByDay, insert, deleteAll };

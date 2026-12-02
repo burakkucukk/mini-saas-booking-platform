@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pencil, Plus, Scissors, Timer, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Briefcase, Timer, Trash2 } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Button, Card, ConfirmDialog, EmptyState, Input, Modal, PageHeader, Skeleton } from '../../components/ui';
@@ -129,7 +129,7 @@ export default function ServicesPage() {
       ) : services.length === 0 ? (
         <Card>
           <EmptyState
-            icon={Scissors}
+            icon={Briefcase}
             title="No services yet"
             description="Add the services you offer. Clients pick one of them when they book online."
             action={<Button icon={Plus} onClick={openAdd}>Add your first service</Button>}
@@ -140,7 +140,7 @@ export default function ServicesPage() {
           {services.map((s) => (
             <div key={s.id} className="flex items-center gap-4 p-4 sm:p-5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Scissors size={18} />
+                <Briefcase size={18} />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-slate-900">{s.title}</p>

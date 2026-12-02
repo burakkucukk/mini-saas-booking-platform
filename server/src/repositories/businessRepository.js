@@ -16,6 +16,16 @@ async function findByOwnerId(ownerId) {
   return rows[0] || null;
 }
 
+async function findBySlug(slug) {
+  const { rows } = await query('SELECT id, name, slug FROM businesses WHERE slug = $1', [slug]);
+  return rows[0] || null;
+}
+
+/** Row-level lock on the business row: serialises concurrent bookings of the same business. */
+async function lockForBooking(client, businessId) {
+  await client.query('SELECT id FROM businesses WHERE id = $1 FOR UPDATE', [businessId]);
+}
+
 /** Slugs equal to `base` or `base-<n>`, used to pick a free suffix. */
 async function findSlugsLike(db, base) {
   const escaped = base.replace(/[\\%_]/g, '\\$&');
@@ -23,4 +33,4 @@ async function findSlugsLike(db, base) {
   return rows.map((r) => r.slug);
 }
 
-module.exports = { create, findByOwnerId, findSlugsLike };
+module.exports = { create, findByOwnerId, findBySlug, lockForBooking, findSlugsLike };

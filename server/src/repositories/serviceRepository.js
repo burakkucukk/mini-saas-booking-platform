@@ -16,6 +16,11 @@ async function listByBusiness(businessId) {
   return rows.map(toModel);
 }
 
+async function findById(businessId, id) {
+  const { rows } = await query(`SELECT ${COLUMNS} FROM services WHERE id = $2 AND business_id = $1`, [businessId, id]);
+  return rows[0] ? toModel(rows[0]) : null;
+}
+
 async function create(businessId, { title, durationMin, price }) {
   const { rows } = await query(
     `INSERT INTO services (business_id, title, duration_min, price) VALUES ($1, $2, $3, $4) RETURNING ${COLUMNS}`,
@@ -38,4 +43,4 @@ async function remove(businessId, id) {
   return rowCount > 0;
 }
 
-module.exports = { listByBusiness, create, update, remove };
+module.exports = { listByBusiness, findById, create, update, remove };
