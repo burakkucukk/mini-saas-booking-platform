@@ -21,10 +21,19 @@ function authenticate(req, res, next) {
   }
 }
 
+/**
+ * Like authenticate, but anonymous requests pass through (req.user stays undefined).
+ * A token that is present but invalid is ignored too, so guests can never be blocked from public endpoints.
+ */
+function optionalAuthenticate(req, res, next) {
+  if (!req.headers.authorization) return next();
+  authenticate(req, res, () => next());
+}
+
 /** RBAC guard: allows only the listed roles. */
 const requireRole = (...roles) => (req, res, next) => {
   if (!req.user || !roles.includes(req.user.role)) return next(AppError.forbidden());
   next();
 };
 
-module.exports = { authenticate, requireRole };
+module.exports = { authenticate, optionalAuthenticate, requireRole };

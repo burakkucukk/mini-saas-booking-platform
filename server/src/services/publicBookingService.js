@@ -71,7 +71,8 @@ async function loadStaffDay(businessId, dateStr, date, { withBusy }) {
 
 /** Public profile: business details + bookable services + active staff. */
 async function getProfile(slug) {
-  const { id, ...business } = await requireBusiness(slug);
+  const business = await requireBusiness(slug);
+  const { id } = business;
   const [services, staff] = await Promise.all([serviceRepo.listByBusiness(id), staffRepo.listActive(id)]);
   return {
     business,
@@ -124,7 +125,7 @@ function parseBooking(input) {
  * A specific staff member is checked on their own; "Any Available" takes the first free staff member under the lock.
  * No free staff member throws 409, so withTransaction ROLLBACKs and always releases the client.
  */
-async function bookForBusiness(business, input) {
+async function bookForBusiness(business, input, customerId = null) {
   const booking = parseBooking(input);
   const service = await requireService(business.id, booking.serviceId);
   await requireActiveStaff(business.id, booking.staffId);
@@ -155,6 +156,7 @@ async function bookForBusiness(business, input) {
     const inserted = await appointmentRepo.insert(client, business.id, {
       serviceId: service.id,
       staffId: assigned,
+      customerId,
       clientName: booking.clientName,
       clientPhone: booking.clientPhone,
       startAt,
@@ -187,8 +189,8 @@ async function bookForBusiness(business, input) {
 }
 
 /** Public booking: the business is resolved from the URL slug. */
-async function createAppointment(slug, input) {
-  return bookForBusiness(await requireBusiness(slug), input);
+async function createAppointment(slug, input, customerId = null) {
+  return bookForBusiness(await requireBusiness(slug), input, customerId);
 }
 
-module.exports = { getProfile, getSlots, createAppointment, bookForBusiness };
+module.exports = { getProfile, getSlots, createAppointment, bookForBusiness, loadStaffDay, earliestStart, requireActiveStaff };

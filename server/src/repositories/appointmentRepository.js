@@ -73,12 +73,12 @@ async function hasStaffConflict(client, businessId, staffId, startAt, endAt, exc
 }
 
 /** Inserts a booking; the service price is frozen into price_snapshot. */
-async function insert(client, businessId, { serviceId, staffId, clientName, clientPhone, startAt, endAt, notes, priceSnapshot }) {
+async function insert(client, businessId, { serviceId, staffId, customerId = null, clientName, clientPhone, startAt, endAt, notes, priceSnapshot }) {
   const { rows } = await client.query(
-    `INSERT INTO appointments (business_id, service_id, staff_id, client_name, client_phone, start_at, end_at, status, notes, price_snapshot)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'confirmed', $8, $9)
+    `INSERT INTO appointments (business_id, service_id, staff_id, customer_id, client_name, client_phone, start_at, end_at, status, notes, price_snapshot)
+     VALUES ($1, $2, $3, $10, $4, $5, $6, $7, 'confirmed', $8, $9)
      RETURNING id, client_name, client_phone, start_at, end_at, status, notes, price_snapshot`,
-    [businessId, serviceId, staffId, clientName, clientPhone, startAt, endAt, notes, priceSnapshot]
+    [businessId, serviceId, staffId, clientName, clientPhone, startAt, endAt, notes, priceSnapshot, customerId]
   );
   return rows[0];
 }
@@ -211,7 +211,105 @@ async function listUpcoming(businessId, limit) {
   return rows.map(toDetail);
 }
 
+// ---------- Customer portal: every query is scoped by customer_id ----------
+
+const CUSTOMER_SELECT = `
+  SELECT a.id, a.status, a.start_at, a.end_at, a.notes, a.price_snapshot,
+         to_char(${local('a.start_at')}, 'YYYY-MM-DD') AS date,
+         to_char(${local('a.start_at')}, 'HH24:MI') AS start_time,
+         to_char(${local('a.end_at')}, 'HH24:MI') AS end_time,
+         b.id AS business_id, b.name AS business_name, b.slug AS business_slug, b.address AS business_address,
+         b.phone AS business_phone, b.cover_image_url, b.accent_color,
+         sv.id AS service_id, sv.title AS service_title, sv.duration_min AS service_duration,
+         st.id AS staff_id, st.name AS staff_name, st.title AS staff_title,
+         EXISTS (SELECT 1 FROM reviews r WHERE r.appointment_id = a.id) AS has_review
+  FROM appointments a
+  JOIN businesses b ON b.id = a.business_id
+  JOIN services sv ON sv.id = a.service_id AND sv.business_id = a.business_id
+  JOIN staff st ON st.id = a.staff_id AND st.business_id = a.business_id`;
+
+const toCustomerView = (r) => ({
+  id: r.id,
+  status: r.status,
+  date: r.date,
+  startTime: r.start_time,
+  endTime: r.end_time,
+  startAt: r.start_at,
+  endAt: r.end_at,
+  notes: r.notes,
+  priceSnapshot: Number(r.price_snapshot),
+  hasReview: r.has_review,
+  business: {
+    id: r.business_id,
+    name: r.business_name,
+    slug: r.business_slug,
+    address: r.business_address,
+    phone: r.business_phone,
+    coverImageUrl: r.cover_image_url,
+    accentColor: r.accent_color,
+  },
+  service: { id: r.service_id, title: r.service_title, durationMin: r.service_duration },
+  staff: { id: r.staff_id, name: r.staff_name, title: r.staff_title },
+});
+
+/** Minimal view for the review rules: only the customer's own appointment is returned. */
+async function findReviewTarget(customerId, id) {
+  const { rows } = await query('SELECT id, business_id, status FROM appointments WHERE id = $2 AND customer_id = $1', [customerId, id]);
+  return rows[0] ? { id: rows[0].id, businessId: rows[0].business_id, status: rows[0].status } : null;
+}
+
+async function listForCustomer(customerId) {
+  const { rows } = await query(`${CUSTOMER_SELECT} WHERE a.customer_id = $1 ORDER BY a.start_at DESC, a.id DESC`, [customerId]);
+  return rows.map(toCustomerView);
+}
+
+async function findForCustomer(customerId, id) {
+  const { rows } = await query(`${CUSTOMER_SELECT} WHERE a.id = $2 AND a.customer_id = $1`, [customerId, id]);
+  return rows[0] ? toCustomerView(rows[0]) : null;
+}
+
+/** Locks one of the customer's own appointments inside a transaction; null when it is not theirs. */
+async function lockForCustomer(client, customerId, id) {
+  const { rows } = await client.query(
+    `SELECT a.id, a.business_id, a.staff_id, a.status, a.start_at, a.end_at, sv.duration_min
+     FROM appointments a JOIN services sv ON sv.id = a.service_id
+     WHERE a.id = $2 AND a.customer_id = $1 FOR UPDATE OF a`,
+    [customerId, id]
+  );
+  const r = rows[0];
+  return r
+    ? { id: r.id, businessId: r.business_id, staffId: r.staff_id, status: r.status, startAt: r.start_at, endAt: r.end_at, durationMin: r.duration_min }
+    : null;
+}
+
+/** Plain (non-locking) read used to learn which business to lock first. */
+async function findBusinessIdForCustomer(customerId, id) {
+  const { rows } = await query('SELECT business_id FROM appointments WHERE id = $2 AND customer_id = $1', [customerId, id]);
+  return rows[0] ? rows[0].business_id : null;
+}
+
+async function setStatusForCustomer(client, customerId, id, status) {
+  await client.query('UPDATE appointments SET status = $3 WHERE id = $2 AND customer_id = $1', [customerId, id, status]);
+}
+
+async function reschedule(client, customerId, id, { staffId, startAt, endAt }) {
+  await client.query('UPDATE appointments SET staff_id = $3, start_at = $4, end_at = $5 WHERE id = $2 AND customer_id = $1', [
+    customerId,
+    id,
+    staffId,
+    startAt,
+    endAt,
+  ]);
+}
+
 module.exports = {
+  findReviewTarget,
+  listForCustomer,
+  findForCustomer,
+  lockForCustomer,
+  findBusinessIdForCustomer,
+  setStatusForCustomer,
+  reschedule,
   listActiveBetween,
   listBusyStaffIds,
   hasStaffConflict,

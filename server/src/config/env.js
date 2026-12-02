@@ -18,6 +18,7 @@ const env = {
     secret: process.env.JWT_SECRET,
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   },
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
 };
 

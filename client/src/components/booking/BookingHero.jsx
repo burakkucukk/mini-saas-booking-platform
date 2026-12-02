@@ -1,5 +1,6 @@
 import { ArrowLeft, CalendarCheck, MapPin, Navigation, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import FavoriteButton from '../FavoriteButton';
 import { categoryMeta } from '../../utils/categories';
 import { formatMobile } from '../../utils/phone';
 
@@ -41,6 +42,7 @@ export default function BookingHero({ business, preview = false }) {
             <ArrowLeft size={16} /> Back to Explore
           </Link>
         )}
+        {!preview && business?.id && <FavoriteButton business={business} className="absolute right-4 top-4" />}
         {preview && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm">
             <ArrowLeft size={12} /> Back to Explore

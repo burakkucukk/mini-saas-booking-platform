@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 
 const BUTTON_VARIANTS = {
@@ -153,6 +153,23 @@ export function Avatar({ name, seed = name, size = 'md', className = '' }) {
       {initials}
     </span>
   );
+}
+
+/** Avatar for a user account: Google profile photo when there is one, initials otherwise. */
+export function UserAvatar({ user, size = 'md', className = '' }) {
+  const [failed, setFailed] = useState(false);
+  if (user.avatarUrl && !failed) {
+    return (
+      <img
+        src={user.avatarUrl}
+        alt=""
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className={`shrink-0 rounded-full object-cover ${AVATAR_SIZES[size]} ${className}`}
+      />
+    );
+  }
+  return <Avatar name={user.name} seed={user.id} size={size} className={className} />;
 }
 
 const BADGE_TONES = {

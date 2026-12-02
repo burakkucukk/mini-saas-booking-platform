@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CalendarCheck, LayoutGrid, Loader2, LocateFixed, Map as MapIcon, MapPinOff, Search, SearchX, X } from 'lucide-react';
+import { LayoutGrid, Loader2, LocateFixed, Map as MapIcon, MapPinOff, Search, SearchX, X } from 'lucide-react';
 import api, { parseError } from '../../api/client';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Button, Card, EmptyState, Skeleton } from '../../components/ui';
 import ExploreMap from '../../components/map/ExploreMap';
 import { ALL_CATEGORY, CATEGORIES, ISTANBUL_AREAS } from '../../utils/categories';
+import SiteNavbar from '../../components/layout/SiteNavbar';
 import BusinessCard from './BusinessCard';
 
 const SORTS = [
@@ -14,38 +13,6 @@ const SORTS = [
   { value: 'rating', label: 'Top rated' },
   { value: 'name', label: 'Name A–Z' },
 ];
-
-function Navbar() {
-  const { isAuthenticated } = useAuth();
-  return (
-    <nav className="sticky top-0 z-[1000] border-b border-slate-200/70 bg-white/85 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-            <CalendarCheck size={20} />
-          </span>
-          <span className="text-lg font-bold tracking-tight text-slate-900">Mini-SaaS</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          {isAuthenticated ? (
-            <Link to="/dashboard" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
-              Go to Dashboard
-            </Link>
-          ) : (
-            <>
-              <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-4">
-                Business Login
-              </Link>
-              <Link to="/register" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 sm:px-4">
-                List Your Business
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
-    </nav>
-  );
-}
 
 function AreaPicker({ onPick, onClose }) {
   return (
@@ -186,7 +153,7 @@ export default function ExplorePage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Navbar />
+      <SiteNavbar />
 
       <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-indigo-50/80 via-white to-white">
         <div aria-hidden="true" className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-indigo-200/30 blur-3xl" />

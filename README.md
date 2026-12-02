@@ -21,6 +21,9 @@ npm install
 npm run dev               # http://localhost:5173
 ```
 
+Or, after `npm install` in the repo root, start both with one command: `npm run dev`.
+Google sign-in for customers is optional: set `GOOGLE_CLIENT_ID` in `server/.env` and `VITE_GOOGLE_CLIENT_ID` in `client/.env`.
+
 ### Database scripts (`server/`)
 
 | Script | What it does |
@@ -35,4 +38,5 @@ npm run dev               # http://localhost:5173
 
 - `barber@demo.com` — Classic Cuts Barbershop (`/book/classic-cuts`)
 - `dietitian@demo.com` — Balance Nutrition Clinic (`/book/balance-nutrition`)
+- `customer@demo.com` — Deniz Kaya, a customer with bookings, favorites and reviews (`/my-appointments`)
 

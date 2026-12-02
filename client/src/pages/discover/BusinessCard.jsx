@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { MapPin, Navigation, Star } from 'lucide-react';
+import FavoriteButton from '../../components/FavoriteButton';
 import { categoryMeta } from '../../utils/categories';
 
 const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
@@ -10,7 +11,7 @@ export default function BusinessCard({ business: b }) {
   const accent = b.accentColor || '#4f46e5';
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
       <Link to={`/book/${b.slug}`} tabIndex={-1} aria-hidden="true" className="relative block h-40 overflow-hidden">
         {b.coverImageUrl ? (
           <img src={b.coverImageUrl} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
@@ -34,6 +35,7 @@ export default function BusinessCard({ business: b }) {
         </span>
       </Link>
 
+      <FavoriteButton business={b} className="absolute right-3 top-14" />
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-3">
           <h3 className="line-clamp-2 text-base font-semibold leading-snug tracking-tight text-slate-900">{b.name}</h3>

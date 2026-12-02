@@ -68,6 +68,45 @@ async function insertAppointments(client, { businessId, staffIds }, durations, p
   }
 }
 
+/** First day offset >= minOffset that falls on one of the open weekdays (0 = Sunday). */
+function nextOpenDay(minOffset, openWeekdays) {
+  let offset = minOffset;
+  while (!openWeekdays.includes(addDays(offset).getDay())) offset += 1;
+  return offset;
+}
+
+async function insertCustomer(client, { name, email, phone }) {
+  const hash = await bcrypt.hash(DEMO_PASSWORD, env.bcryptSaltRounds);
+  const r = await client.query(
+    "INSERT INTO users (name, email, password_hash, role) VALUES ($1,$2,$3,'customer') RETURNING id",
+    [name, email, hash]
+  );
+  return { id: r.rows[0].id, name, phone };
+}
+
+/** One appointment linked to a customer account; start is an ISO timestamp, the price is frozen from the service. */
+async function insertCustomerAppointment(client, biz, { serviceIdx, staffIdx, customer, startAt, status }) {
+  const sv = await client.query('SELECT id, duration_min, price FROM services WHERE id = $1', [biz.serviceIds[serviceIdx]]);
+  const { id, duration_min: duration, price } = sv.rows[0];
+  const start = new Date(startAt);
+  const end = new Date(start.getTime() + duration * 60000);
+  const r = await client.query(
+    `INSERT INTO appointments (business_id, service_id, staff_id, customer_id, client_name, client_phone, start_at, end_at, status, price_snapshot)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+    [biz.businessId, id, biz.staffIds[staffIdx], customer.id, customer.name, customer.phone, start, end, status, price]
+  );
+  return r.rows[0].id;
+}
+
+async function insertReview(client, biz, { appointmentId, customer, rating, comment, reply, daysAgo }) {
+  const created = new Date(Date.now() - daysAgo * 86400000);
+  await client.query(
+    `INSERT INTO reviews (business_id, appointment_id, customer_id, rating, comment, owner_reply, owner_replied_at, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [biz.businessId, appointmentId, customer.id, rating, comment, reply || null, reply ? new Date(created.getTime() + 6 * 3600000) : null, created]
+  );
+}
+
 async function seed() {
   const client = await pool.connect();
   try {
@@ -144,7 +183,7 @@ async function seed() {
     const openDays = (start, end, breakStart, breakEnd, days = [1, 2, 3, 4, 5]) =>
       days.map((day) => ({ day, start, end, breakStart, breakEnd }));
 
-    await insertBusiness(client, {
+    const tailor = await insertBusiness(client, {
       owner: { name: 'Marcus Webb', email: 'tailor@demo.com' },
       business: {
         name: 'Webb & Sons Tailoring',
@@ -169,7 +208,7 @@ async function seed() {
       hours: openDays('10:00', '18:30', '13:00', '14:00', [1, 2, 3, 4, 5, 6]),
     });
 
-    await insertBusiness(client, {
+    const beauty = await insertBusiness(client, {
       owner: { name: 'Sofia Laurent', email: 'beauty@demo.com' },
       business: {
         name: 'Luna Beauty Studio',
@@ -266,6 +305,42 @@ async function seed() {
       ]
     );
 
+    // ---- Customer accounts, their appointments, favourites and verified reviews ----
+    const deniz = await insertCustomer(client, { name: 'Deniz Kaya', email: 'customer@demo.com', phone: '+905551000099' });
+    const priya = await insertCustomer(client, { name: 'Priya Nair', email: 'priya@demo.com', phone: '+905553000001' });
+    const tom = await insertCustomer(client, { name: 'Tom Reynolds', email: 'tom@demo.com', phone: '+905553000002' });
+    const maya = await insertCustomer(client, { name: 'Maya Lindgren', email: 'maya@demo.com', phone: '+905553000003' });
+
+    const BARBER_DAYS = [1, 2, 3, 4, 5, 6];
+    const DIET_DAYS = [1, 2, 3, 4, 5];
+
+    // Deniz: completed visits (one will be reviewed, one is still waiting for a review) and an upcoming booking at the barber.
+    await insertCustomerAppointment(client, barber, { serviceIdx: 0, staffIdx: 0, customer: deniz, startAt: ts(-20, '10:30'), status: 'completed' });
+    const dCombo = await insertCustomerAppointment(client, barber, { serviceIdx: 2, staffIdx: 1, customer: deniz, startAt: ts(-6, '15:00'), status: 'completed' });
+    await insertCustomerAppointment(client, barber, { serviceIdx: 0, staffIdx: 0, customer: deniz, startAt: ts(nextOpenDay(5, BARBER_DAYS), '11:00'), status: 'confirmed' });
+    // ...a completed visit at the dietitian, one booking starting in 90 minutes (inside the 2-hour window: cannot be changed) and a cancelled one.
+    const dInitial = await insertCustomerAppointment(client, diet, { serviceIdx: 0, staffIdx: 0, customer: deniz, startAt: ts(-9, '11:00'), status: 'completed' });
+    await insertCustomerAppointment(client, diet, { serviceIdx: 1, staffIdx: 1, customer: deniz, startAt: new Date(Date.now() + 90 * 60000).toISOString(), status: 'confirmed' });
+    await insertCustomerAppointment(client, diet, { serviceIdx: 2, staffIdx: 0, customer: deniz, startAt: ts(nextOpenDay(7, DIET_DAYS), '15:30'), status: 'cancelled' });
+
+    const pHaircut = await insertCustomerAppointment(client, barber, { serviceIdx: 0, staffIdx: 1, customer: priya, startAt: ts(-30, '12:00'), status: 'completed' });
+    const tShave = await insertCustomerAppointment(client, barber, { serviceIdx: 3, staffIdx: 0, customer: tom, startAt: ts(-25, '16:00'), status: 'completed' });
+    const mBeard = await insertCustomerAppointment(client, barber, { serviceIdx: 1, staffIdx: 2, customer: maya, startAt: ts(-18, '17:00'), status: 'completed' });
+    const tFollow = await insertCustomerAppointment(client, diet, { serviceIdx: 1, staffIdx: 1, customer: tom, startAt: ts(-12, '14:00'), status: 'completed' });
+    const mFacial = await insertCustomerAppointment(client, beauty, { serviceIdx: 0, staffIdx: 0, customer: maya, startAt: ts(-8, '11:00'), status: 'completed' });
+    const pFitting = await insertCustomerAppointment(client, tailor, { serviceIdx: 0, staffIdx: 0, customer: priya, startAt: ts(-15, '10:00'), status: 'completed' });
+
+    await insertReview(client, barber, { appointmentId: dCombo, customer: deniz, rating: 5, daysAgo: 5, comment: 'Best combo in Kadikoy. Jordan was precise, friendly and finished right on time. Booking online was effortless.', reply: 'Thank you, Deniz! Jordan will be thrilled to hear that. See you next time.' });
+    await insertReview(client, barber, { appointmentId: pHaircut, customer: priya, rating: 5, daysAgo: 28, comment: 'Clean fade and a really relaxed shop. I got my appointment confirmation right away.' });
+    await insertReview(client, barber, { appointmentId: tShave, customer: tom, rating: 4, daysAgo: 24, comment: 'Great hot towel shave. Had to wait about ten minutes, but the result was worth it.', reply: 'Thanks for the honest feedback, Tom. We are tightening our schedule so waits like that do not happen again.' });
+    await insertReview(client, barber, { appointmentId: mBeard, customer: maya, rating: 5, daysAgo: 16, comment: 'Booked a beard trim for my brother and he loved it. Casey really knows his craft.' });
+    await insertReview(client, diet, { appointmentId: dInitial, customer: deniz, rating: 5, daysAgo: 8, comment: 'The initial consultation was thorough and the meal plan is realistic for my schedule. Highly recommended.', reply: 'We are so glad the plan fits your routine, Deniz. Keep going, you are doing great!' });
+    await insertReview(client, diet, { appointmentId: tFollow, customer: tom, rating: 4, daysAgo: 10, comment: 'Helpful follow-up with clear next steps. I would love slightly longer sessions.' });
+    await insertReview(client, beauty, { appointmentId: mFacial, customer: maya, rating: 5, daysAgo: 7, comment: 'My skin has never looked better. The studio is calm and spotless.' });
+    await insertReview(client, tailor, { appointmentId: pFitting, customer: priya, rating: 5, daysAgo: 14, comment: 'A perfect fit on the first try. Marcus pays attention to every detail.' });
+
+    await client.query('INSERT INTO favorites (user_id, business_id) VALUES ($1,$2), ($1,$3)', [deniz.id, barber.businessId, beauty.businessId]);
+
     // ---- Financial records for the barber shop: last 6 months ----
     const now = new Date();
     for (let m = 5; m >= 0; m--) {
@@ -290,6 +365,7 @@ async function seed() {
     await client.query('COMMIT');
     console.log('Seed complete.');
     console.log(`  barber@demo.com / ${DEMO_PASSWORD}     -> /book/classic-cuts`);
+    console.log(`  customer@demo.com / ${DEMO_PASSWORD}   -> customer portal (/my-appointments)`);
     console.log('  tailor@demo.com, beauty@demo.com, clinic@demo.com use the same password.');
     console.log(`  dietitian@demo.com / ${DEMO_PASSWORD}  -> /book/balance-nutrition`);
   } catch (err) {

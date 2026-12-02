@@ -46,7 +46,7 @@ async function listBusinesses({ search, category, lat, lng, sort } = {}) {
     items.sort(byName);
   }
 
-  return { businesses: items.map(({ id, serviceTitles, rawKm, ...business }) => business) };
+  return { businesses: items.map(({ serviceTitles, rawKm, ...business }) => business) };
 }
 
 module.exports = { listBusinesses, CATEGORIES };

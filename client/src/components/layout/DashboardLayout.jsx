@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { CalendarCheck, CalendarDays, Clock, Contact, LayoutDashboard, LogOut, Menu, Briefcase, Settings, Users, X } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Clock, Contact, LayoutDashboard, LogOut, Menu, Briefcase, Settings, Star, Users, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import BookingLink from './BookingLink';
 
@@ -8,6 +8,7 @@ const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/dashboard/appointments', label: 'Appointments', icon: CalendarDays },
   { to: '/dashboard/customers', label: 'Customers', icon: Contact },
+  { to: '/dashboard/reviews', label: 'Reviews', icon: Star },
   { to: '/dashboard/services', label: 'Services', icon: Briefcase },
   { to: '/dashboard/staff', label: 'Staff', icon: Users },
   { to: '/dashboard/working-hours', label: 'Working Hours', icon: Clock },

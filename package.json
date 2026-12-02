@@ -1,0 +1,17 @@
+{
+  "name": "mini-saas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mini-SaaS: cloud-based appointment & customer management platform",
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c blue,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "server": "npm run dev --prefix server",
+    "client": "npm run dev --prefix client",
+    "test": "npm test --prefix server",
+    "build": "npm run build --prefix client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "license": "MIT"
+}

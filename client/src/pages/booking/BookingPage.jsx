@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Briefcase,
@@ -13,7 +13,10 @@ import {
   Store,
 } from 'lucide-react';
 import api, { parseError } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import SiteNavbar from '../../components/layout/SiteNavbar';
+import ReviewsSection from '../../components/booking/ReviewsSection';
 import { Avatar, Button, Card, EmptyState, Input, Skeleton } from '../../components/ui';
 import { formatDuration, formatPrice } from '../../utils/format';
 import BookingHero from '../../components/booking/BookingHero';
@@ -292,6 +295,10 @@ function Confirmation({ result, onNew }) {
 export default function BookingPage() {
   const { slug } = useParams();
   const toast = useToast();
+  const { user, isCustomer } = useAuth();
+  // "Book Again" links arrive as ?serviceId=..&staffId=..; read them once.
+  const [searchParams] = useSearchParams();
+  const preselect = useRef({ serviceId: searchParams.get('serviceId'), staffId: searchParams.get('staffId') });
 
   const [profile, setProfile] = useState(null);
   const [notFound, setNotFound] = useState(false);
@@ -300,7 +307,8 @@ export default function BookingPage() {
   const [staffId, setStaffId] = useState(ANY);
   const [date, setDate] = useState(() => toDateStr(new Date()));
   const [time, setTime] = useState(null);
-  const [form, setForm] = useState({ clientName: '', clientPhone: '', notes: '' });
+  const emptyForm = useCallback(() => ({ clientName: isCustomer ? user.name : '', clientPhone: isCustomer ? user.phone || '' : '', notes: '' }), [isCustomer, user]);
+  const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
@@ -309,13 +317,40 @@ export default function BookingPage() {
   useEffect(() => {
     api
       .get(`/public/${slug}`)
-      .then((res) => setProfile(res.data))
+      .then((res) => {
+        setProfile(res.data);
+        // Pre-select the service (and specialist) from the query string and jump to the date step.
+        const { serviceId, staffId: wantedStaff } = preselect.current;
+        const match = serviceId && res.data.services.find((s) => String(s.id) === serviceId);
+        if (match) {
+          setService(match);
+          if (wantedStaff && res.data.staff.some((s) => String(s.id) === wantedStaff)) setStaffId(Number(wantedStaff));
+          setStep(1);
+        }
+      })
       .catch((err) => {
         const e = parseError(err);
         if (e.status === 404) setNotFound(true);
         else toast.error(e.message);
       });
   }, [slug, toast]);
+
+  // A signed-in customer gets their name and most recent phone number filled in (never overwriting what they typed).
+  useEffect(() => {
+    if (!isCustomer) return undefined;
+    let cancelled = false;
+    setForm((f) => ({ ...f, clientName: f.clientName || user.name, clientPhone: f.clientPhone || user.phone || '' }));
+    api
+      .get('/auth/me')
+      .then((res) => {
+        const phone = res.data.user.phone;
+        if (!cancelled && phone) setForm((f) => ({ ...f, clientPhone: f.clientPhone || phone }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isCustomer, user]);
 
   const onSlotsLoaded = useCallback((message) => toast.error(message), [toast]);
 
@@ -392,7 +427,7 @@ export default function BookingPage() {
     setService(null);
     setStaffId(ANY);
     setTime(null);
-    setForm({ clientName: '', clientPhone: '', notes: '' });
+    setForm(emptyForm());
     setDate(toDateStr(new Date()));
     goTo(0);
   };
@@ -412,6 +447,7 @@ export default function BookingPage() {
 
   return (
     <main className="accent-scope min-h-screen bg-slate-50" style={{ '--accent': business?.accentColor || '#4f46e5' }}>
+      <SiteNavbar />
       <BookingHero business={business} />
 
       <div className="mx-auto max-w-xl px-4 pb-32 pt-6">
@@ -490,6 +526,8 @@ export default function BookingPage() {
             )}
           </>
         )}
+
+        {profile && !confirmed && <ReviewsSection slug={slug} />}
       </div>
 
       {profile && !confirmed && step > 0 && (

@@ -5,6 +5,7 @@ const blockedDateService = require('../services/blockedDateService');
 const appointmentService = require('../services/businessAppointmentService');
 const customerService = require('../services/customerService');
 const dashboardService = require('../services/dashboardService');
+const reviewService = require('../services/reviewService');
 const profileService = require('../services/profileService');
 const { idParam } = require('../utils/validators');
 
@@ -111,7 +112,15 @@ async function getCustomerAppointments(req, res) {
   res.json(await customerService.history(req.user.businessId, req.params.phone));
 }
 
-module.exports = {
+async function listReviews(req, res) {
+  res.json(await reviewService.listForOwner(req.user.businessId));
+}
+
+async function replyToReview(req, res) {
+  res.json(await reviewService.reply(req.user.businessId, req.params.id, req.body || {}));
+}
+
+module.exports = { listReviews, replyToReview,
   getProfile, updateProfile, uploadCover, removeCover,
   getDashboard, listAppointments, createAppointment, updateAppointmentStatus, updateAppointmentNotes,
   listCustomers, getCustomerAppointments,

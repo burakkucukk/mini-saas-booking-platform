@@ -1,4 +1,5 @@
 const exploreService = require('../services/exploreService');
+const reviewService = require('../services/reviewService');
 const publicBookingService = require('../services/publicBookingService');
 
 async function listBusinesses(req, res) {
@@ -14,7 +15,12 @@ async function getSlots(req, res) {
 }
 
 async function createAppointment(req, res) {
-  res.status(201).json(await publicBookingService.createAppointment(req.params.slug, req.body || {}));
+  const customerId = req.user && req.user.role === 'customer' ? req.user.id : null;
+  res.status(201).json(await publicBookingService.createAppointment(req.params.slug, req.body || {}, customerId));
 }
 
-module.exports = { listBusinesses, getProfile, getSlots, createAppointment };
+async function listReviews(req, res) {
+  res.json(await reviewService.listPublic(req.params.slug));
+}
+
+module.exports = { listReviews, listBusinesses, getProfile, getSlots, createAppointment };

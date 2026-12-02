@@ -30,8 +30,19 @@ export function AuthProvider({ children }) {
     setSession(null);
   }, []);
 
-  const login = useCallback(async (email, password) => persist((await api.post('/auth/login', { email, password })).data), [persist]);
-  const register = useCallback(async (payload) => persist((await api.post('/auth/register', payload)).data), [persist]);
+  // Every auth call returns the session so callers can route by role.
+  const authenticate = useCallback(
+    async (path, payload) => {
+      const { data } = await api.post(path, payload);
+      persist(data);
+      return data;
+    },
+    [persist]
+  );
+  const login = useCallback((email, password) => authenticate('/auth/login', { email, password }), [authenticate]);
+  const register = useCallback((payload) => authenticate('/auth/register', payload), [authenticate]);
+  const registerCustomer = useCallback((payload) => authenticate('/auth/customer/register', payload), [authenticate]);
+  const loginWithGoogle = useCallback((credential) => authenticate('/auth/google', { credential }), [authenticate]);
 
   /** Keeps the cached business (sidebar name, booking link) in sync after a profile edit. */
   const updateBusiness = useCallback((patch) => {
@@ -54,8 +65,8 @@ export function AuthProvider({ children }) {
   }, [logout, toast]);
 
   const value = useMemo(
-    () => ({ user: session?.user ?? null, business: session?.business ?? null, isAuthenticated: Boolean(session), login, register, logout, updateBusiness }),
-    [session, login, register, logout, updateBusiness]
+    () => ({ user: session?.user ?? null, business: session?.business ?? null, isAuthenticated: Boolean(session), isOwner: session?.user.role === 'owner', isCustomer: session?.user.role === 'customer', login, register, registerCustomer, loginWithGoogle, logout, updateBusiness }),
+    [session, login, register, registerCustomer, loginWithGoogle, logout, updateBusiness]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -35,6 +35,9 @@ router.post('/appointments', controller.createAppointment);
 router.patch('/appointments/:id/status', controller.updateAppointmentStatus);
 router.patch('/appointments/:id/notes', controller.updateAppointmentNotes);
 
+router.get('/reviews', controller.listReviews);
+router.patch('/reviews/:id/reply', controller.replyToReview);
+
 router.get('/customers', controller.listCustomers);
 router.get('/customers/:phone/appointments', controller.getCustomerAppointments);
 
