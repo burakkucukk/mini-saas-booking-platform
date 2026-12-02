@@ -1,5 +1,7 @@
 const serviceService = require('../services/serviceService');
 const scheduleService = require('../services/scheduleService');
+const staffService = require('../services/staffService');
+const blockedDateService = require('../services/blockedDateService');
 const { idParam } = require('../utils/validators');
 
 // businessId always comes from the verified JWT (req.user), never from the client.
@@ -30,4 +32,40 @@ async function updateSchedule(req, res) {
   res.json({ days: await scheduleService.updateSchedule(req.user.businessId, req.body) });
 }
 
-module.exports = { listServices, createService, updateService, deleteService, getSchedule, updateSchedule };
+async function listStaff(req, res) {
+  res.json({ staff: await staffService.list(req.user.businessId) });
+}
+
+async function createStaff(req, res) {
+  res.status(201).json({ staff: await staffService.create(req.user.businessId, req.body || {}) });
+}
+
+async function updateStaff(req, res) {
+  res.json({ staff: await staffService.update(req.user.businessId, idParam(req.params.id), req.body || {}) });
+}
+
+async function deleteStaff(req, res) {
+  const result = await staffService.remove(req.user.businessId, idParam(req.params.id));
+  if (result.deactivated) return res.json(result);
+  res.status(204).end();
+}
+
+async function listBlockedDates(req, res) {
+  res.json({ blockedDates: await blockedDateService.list(req.user.businessId) });
+}
+
+async function createBlockedDate(req, res) {
+  res.status(201).json({ blockedDate: await blockedDateService.create(req.user.businessId, req.body || {}) });
+}
+
+async function deleteBlockedDate(req, res) {
+  await blockedDateService.remove(req.user.businessId, idParam(req.params.id));
+  res.status(204).end();
+}
+
+module.exports = {
+  listServices, createService, updateService, deleteService,
+  getSchedule, updateSchedule,
+  listStaff, createStaff, updateStaff, deleteStaff,
+  listBlockedDates, createBlockedDate, deleteBlockedDate,
+};

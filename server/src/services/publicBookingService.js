@@ -1,14 +1,16 @@
 const { withTransaction } = require('../config/db');
 const AppError = require('../utils/AppError');
 const { Validator } = require('../utils/validators');
+const { normalizeMobile, PHONE_ERROR } = require('../utils/phone');
 const { APP_TIME_ZONE, TIME_RE, toMinutes, toHHMM, parseDate, dayOfWeek, zonedToUtc, nowInZone } = require('../utils/time');
-const { calculateSlots } = require('./slotCalculator');
+const { calculateSlots, freeStaffIds } = require('./slotCalculator');
 const businessRepo = require('../repositories/businessRepository');
 const serviceRepo = require('../repositories/serviceRepository');
+const staffRepo = require('../repositories/staffRepository');
+const blockedDateRepo = require('../repositories/blockedDateRepository');
 const workingHoursRepo = require('../repositories/workingHoursRepository');
 const appointmentRepo = require('../repositories/appointmentRepository');
 
-const PHONE_RE = /^\+?[0-9 ()-]{7,20}$/;
 const MS_PER_MIN = 60000;
 
 async function requireBusiness(slug) {
@@ -30,38 +32,75 @@ function earliestStart(dateStr) {
   return dateStr === today.date ? today.minutes + 1 : 0;
 }
 
-/** Public profile: business name + bookable services (step 1 of the booking flow). */
-async function getProfile(slug) {
-  const business = await requireBusiness(slug);
-  const services = await serviceRepo.listByBusiness(business.id);
-  return { business: { name: business.name, slug: business.slug }, services };
+/** Empty / "any" -> null (Any Available); otherwise a validated staff id. */
+function parseStaffChoice(value, v) {
+  if (value === undefined || value === null || value === '' || value === 'any') return null;
+  return v.integer(value, 'staffId', { label: 'Staff member' });
 }
 
-/** Free start times for one day: working hours minus break, existing bookings and (for today) the past. */
-async function getSlots(slug, { date: rawDate, serviceId: rawServiceId }) {
+/** A chosen staff member must be an active member of this business, otherwise 404. */
+async function requireActiveStaff(businessId, staffId) {
+  if (staffId == null) return;
+  const member = await staffRepo.findById(businessId, staffId);
+  if (!member || !member.isActive) throw AppError.notFound('Staff member not found.');
+}
+
+/**
+ * Active staff for one date, each with their day-off flag and (optionally) their busy intervals,
+ * in the shape expected by the pure slot calculator.
+ */
+async function loadStaffDay(businessId, dateStr, date, { withBusy }) {
+  const [staff, blocked] = await Promise.all([staffRepo.listActive(businessId), blockedDateRepo.listForDate(businessId, dateStr)]);
+  const businessClosed = blocked.some((b) => b.staffId === null);
+  const offIds = new Set(blocked.map((b) => b.staffId));
+
+  const dayStart = zonedToUtc(date, 0);
+  const booked = withBusy ? await appointmentRepo.listActiveBetween(businessId, dayStart, zonedToUtc(date, 24 * 60)) : [];
+
+  return staff.map((s) => ({
+    id: s.id,
+    isOff: businessClosed || offIds.has(s.id),
+    busy: booked
+      .filter((a) => a.staffId === s.id)
+      .map((a) => ({
+        startMin: Math.round((a.startAt - dayStart) / MS_PER_MIN),
+        endMin: Math.round((a.endAt - dayStart) / MS_PER_MIN),
+      })),
+  }));
+}
+
+/** Public profile: business details + bookable services + active staff. */
+async function getProfile(slug) {
+  const { id, ...business } = await requireBusiness(slug);
+  const [services, staff] = await Promise.all([serviceRepo.listByBusiness(id), staffRepo.listActive(id)]);
+  return {
+    business,
+    services,
+    staff: staff.map((s) => ({ id: s.id, name: s.name, title: s.title })),
+  };
+}
+
+/** Free start times for one day: working hours minus break, days off, existing bookings and (for today) the past. */
+async function getSlots(slug, { date: rawDate, serviceId: rawServiceId, staffId: rawStaffId }) {
   const v = new Validator();
   const date = parseDate(rawDate);
   if (!date) v.fail('date', 'Date must be a valid YYYY-MM-DD value.');
   const serviceId = v.integer(rawServiceId, 'serviceId', { label: 'Service' });
+  const staffId = parseStaffChoice(rawStaffId, v);
   v.throwIfInvalid();
 
   const business = await requireBusiness(slug);
   const service = await requireService(business.id, serviceId);
+  await requireActiveStaff(business.id, staffId);
 
   let slots = [];
   const hours = await workingHoursRepo.findByDay(business.id, dayOfWeek(date));
   const earliestMin = earliestStart(rawDate);
   if (hours && earliestMin !== Infinity) {
-    const dayStart = zonedToUtc(date, 0);
-    const dayEnd = zonedToUtc(date, 24 * 60);
-    const booked = await appointmentRepo.listActiveBetween(business.id, dayStart, dayEnd);
-    const busy = booked.map((a) => ({
-      startMin: Math.round((a.startAt - dayStart) / MS_PER_MIN),
-      endMin: Math.round((a.endAt - dayStart) / MS_PER_MIN),
-    }));
-    slots = calculateSlots(hours, service.durationMin, busy, { earliestMin });
+    const staff = await loadStaffDay(business.id, rawDate, date, { withBusy: true });
+    slots = calculateSlots(hours, service.durationMin, staff, { staffId, earliestMin });
   }
-  return { date: rawDate, timeZone: APP_TIME_ZONE, service, slots };
+  return { date: rawDate, timeZone: APP_TIME_ZONE, service, staffId, slots };
 }
 
 function parseBooking(input) {
@@ -69,57 +108,64 @@ function parseBooking(input) {
   const date = parseDate(input.date);
   if (!date) v.fail('date', 'Date must be a valid YYYY-MM-DD value.');
   if (typeof input.time !== 'string' || !TIME_RE.test(input.time)) v.fail('time', 'Time must be in HH:MM format.');
-  const clientPhone = v.string(input.clientPhone, 'clientPhone', { max: 30, label: 'Phone' });
-  if (clientPhone && !PHONE_RE.test(clientPhone)) v.fail('clientPhone', 'Enter a valid phone number.');
+  const clientName = v.string(input.clientName, 'clientName', { min: 2, max: 100, label: 'Name' });
+  const clientPhone = normalizeMobile(input.clientPhone);
+  if (!clientPhone) v.fail('clientPhone', PHONE_ERROR);
   const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
   if (notes.length > 500) v.fail('notes', 'Notes must be at most 500 characters.');
-  const data = {
-    serviceId: v.integer(input.serviceId, 'serviceId', { label: 'Service' }),
-    clientName: v.string(input.clientName, 'clientName', { min: 2, max: 100, label: 'Name' }),
-    clientPhone,
-    notes: notes || null,
-  };
+  const serviceId = v.integer(input.serviceId, 'serviceId', { label: 'Service' });
+  const staffId = parseStaffChoice(input.staffId, v);
   v.throwIfInvalid();
-  return { ...data, date, dateStr: input.date, time: input.time };
+  return { serviceId, staffId, clientName, clientPhone, notes: notes || null, date, dateStr: input.date, time: input.time };
 }
 
 /**
- * Atomic booking: BEGIN -> lock business row (SELECT ... FOR UPDATE) -> overlap check -> INSERT -> COMMIT.
- * An overlap throws 409, so withTransaction ROLLBACKs and always releases the client.
+ * Atomic booking: BEGIN -> lock business row (SELECT ... FOR UPDATE) -> per-staff overlap check -> INSERT -> COMMIT.
+ * A specific staff member is checked on their own; "Any Available" takes the first free staff member under the lock.
+ * No free staff member throws 409, so withTransaction ROLLBACKs and always releases the client.
  */
 async function createAppointment(slug, input) {
   const booking = parseBooking(input);
   const business = await requireBusiness(slug);
   const service = await requireService(business.id, booking.serviceId);
+  await requireActiveStaff(business.id, booking.staffId);
 
-  // The requested time must be a valid slot ignoring other bookings (open day, inside hours, outside break, not in the past).
+  // Pre-check ignoring other bookings: open day, on the grid, outside the break, not in the past, someone not on leave.
   const hours = await workingHoursRepo.findByDay(business.id, dayOfWeek(booking.date));
   const earliestMin = earliestStart(booking.dateStr);
-  const valid =
-    earliestMin !== Infinity && calculateSlots(hours, service.durationMin, [], { earliestMin }).includes(booking.time);
-  if (!valid) {
+  const startMin = toMinutes(booking.time);
+  const staffDay = await loadStaffDay(business.id, booking.dateStr, booking.date, { withBusy: false });
+  const onGrid =
+    earliestMin !== Infinity &&
+    calculateSlots(hours, service.durationMin, staffDay, { staffId: booking.staffId, earliestMin }).includes(booking.time);
+  const candidates = onGrid ? freeStaffIds(hours, startMin, service.durationMin, staffDay, booking.staffId) : [];
+  if (!candidates.length) {
     throw new AppError(422, 'SLOT_NOT_AVAILABLE', 'This time is not available for booking. Please pick another slot.');
   }
 
-  const startMin = toMinutes(booking.time);
   const startAt = zonedToUtc(booking.date, startMin);
   const endAt = zonedToUtc(booking.date, startMin + service.durationMin);
 
-  const row = await withTransaction(async (client) => {
+  const { row, staffId } = await withTransaction(async (client) => {
     await businessRepo.lockForBooking(client, business.id);
-    if (await appointmentRepo.existsOverlap(client, business.id, startAt, endAt)) {
+    const busy = await appointmentRepo.listBusyStaffIds(client, business.id, startAt, endAt);
+    const assigned = candidates.find((id) => !busy.has(id));
+    if (assigned === undefined) {
       throw AppError.conflict('This time slot was just booked by someone else. Please choose another time.', 'SLOT_TAKEN');
     }
-    return appointmentRepo.insert(client, business.id, {
+    const inserted = await appointmentRepo.insert(client, business.id, {
       serviceId: service.id,
+      staffId: assigned,
       clientName: booking.clientName,
       clientPhone: booking.clientPhone,
       startAt,
       endAt,
       notes: booking.notes,
     });
+    return { row: inserted, staffId: assigned };
   });
 
+  const member = await staffRepo.findById(business.id, staffId);
   return {
     appointment: {
       id: row.id,
@@ -133,8 +179,9 @@ async function createAppointment(slug, input) {
       clientPhone: row.client_phone,
       notes: row.notes,
       service,
+      staff: { id: member.id, name: member.name, title: member.title },
     },
-    business: { name: business.name, slug: business.slug },
+    business: { name: business.name, slug: business.slug, address: business.address, phone: business.phone },
   };
 }
 

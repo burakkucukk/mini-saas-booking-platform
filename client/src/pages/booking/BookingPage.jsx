@@ -1,13 +1,30 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowLeft, Briefcase, CalendarCheck, CalendarX, Check, CheckCircle2, ChevronRight, Clock, Store } from 'lucide-react';
+import {
+  ArrowLeft,
+  Briefcase,
+  CalendarCheck,
+  CalendarPlus,
+  CalendarX,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  MapPin,
+  Phone,
+  Sparkles,
+  Store,
+} from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
-import { Button, Card, EmptyState, Input, Skeleton } from '../../components/ui';
+import { Avatar, Button, Card, EmptyState, Input, Skeleton } from '../../components/ui';
 import { formatDuration, formatPrice } from '../../utils/format';
+import { PHONE_ERROR, formatMobile, normalizeMobile } from '../../utils/phone';
+import { downloadIcs } from '../../utils/ics';
 
 const STEPS = ['Service', 'Date & Time', 'Your Details', 'Confirmation'];
 const DAYS_AHEAD = 14;
+const ANY = 'any';
 
 const pad = (n) => String(n).padStart(2, '0');
 const toDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -21,6 +38,9 @@ const formatTime = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number);
   return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 };
+const categoryLabel = (c) => (c && c !== 'other' ? c.charAt(0).toUpperCase() + c.slice(1).replace(/_/g, ' ') : null);
+
+const focusRing = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2';
 
 function ProgressBar({ step }) {
   return (
@@ -33,7 +53,7 @@ function ProgressBar({ step }) {
           <li
             key={label}
             aria-current={i === step ? 'step' : undefined}
-            className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? 'bg-indigo-600' : 'bg-slate-200'}`}
+            className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-indigo-600' : 'bg-slate-200'}`}
           >
             <span className="sr-only">{label}</span>
           </li>
@@ -59,11 +79,11 @@ function ServiceStep({ services, selected, onSelect }) {
             type="button"
             onClick={() => onSelect(s)}
             aria-pressed={selected?.id === s.id}
-            className={`flex min-h-[72px] w-full items-center gap-4 rounded-2xl border bg-white p-4 text-left shadow-soft transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
-              selected?.id === s.id ? 'border-indigo-500 ring-1 ring-indigo-500' : 'border-slate-100 hover:border-indigo-200'
+            className={`group flex min-h-[76px] w-full items-center gap-4 rounded-2xl border bg-white p-4 text-left shadow-soft transition active:scale-[0.99] ${focusRing} ${
+              selected?.id === s.id ? 'border-indigo-500 ring-1 ring-indigo-500' : 'border-slate-200/80 hover:border-indigo-300 hover:shadow-md'
             }`}
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition group-hover:bg-indigo-100">
               <Briefcase size={20} />
             </span>
             <span className="min-w-0 flex-1">
@@ -73,7 +93,7 @@ function ServiceStep({ services, selected, onSelect }) {
               </span>
             </span>
             <span className="font-semibold text-emerald-600">{formatPrice(s.price)}</span>
-            <ChevronRight size={18} className="shrink-0 text-slate-300" />
+            <ChevronRight size={18} className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-400" />
           </button>
         </li>
       ))}
@@ -81,7 +101,54 @@ function ServiceStep({ services, selected, onSelect }) {
   );
 }
 
-function DateTimeStep({ slug, service, date, time, onDate, onTime, refreshKey, onSlotsLoaded }) {
+function StaffPicker({ staff, value, onChange }) {
+  const options = [{ id: ANY, name: 'Any Available', title: 'Fastest — first free specialist' }, ...staff];
+  return (
+    <fieldset className="mb-6">
+      <legend className="mb-3 text-sm font-semibold text-slate-700">Who would you like to book with?</legend>
+      <div className="space-y-2">
+        {options.map((o) => {
+          const selected = value === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(o.id)}
+              className={`flex min-h-[60px] w-full items-center gap-3.5 rounded-2xl border bg-white px-4 py-2.5 text-left transition active:scale-[0.99] ${focusRing} ${
+                selected ? 'border-indigo-500 bg-indigo-50/40 ring-1 ring-indigo-500' : 'border-slate-200/80 hover:border-indigo-300'
+              }`}
+            >
+              {o.id === ANY ? (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white">
+                  <Sparkles size={18} />
+                </span>
+              ) : (
+                <Avatar name={o.name} seed={o.id} size="md" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-slate-900">
+                  {o.id === ANY ? 'Any Available — Fastest' : o.name}
+                </span>
+                {o.title && <span className="block truncate text-xs text-slate-500">{o.id === ANY ? 'We assign the first free specialist' : o.title}</span>}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+                  selected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300'
+                }`}
+              >
+                {selected && <Check size={12} strokeWidth={3} />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDate, onTime, refreshKey, onSlotsLoaded }) {
   const [slots, setSlots] = useState(null);
   const days = useMemo(() => {
     const start = new Date();
@@ -95,7 +162,7 @@ function DateTimeStep({ slug, service, date, time, onDate, onTime, refreshKey, o
     let cancelled = false;
     setSlots(null);
     api
-      .get(`/public/${slug}/slots`, { params: { date, serviceId: service.id } })
+      .get(`/public/${slug}/slots`, { params: { date, serviceId: service.id, staffId } })
       .then((res) => !cancelled && setSlots(res.data.slots))
       .catch((err) => {
         if (cancelled) return;
@@ -105,10 +172,12 @@ function DateTimeStep({ slug, service, date, time, onDate, onTime, refreshKey, o
     return () => {
       cancelled = true;
     };
-  }, [slug, service.id, date, refreshKey, onSlotsLoaded]);
+  }, [slug, service.id, staffId, date, refreshKey, onSlotsLoaded]);
 
   return (
     <div>
+      {staff.length > 1 && <StaffPicker staff={staff} value={staffId} onChange={onStaff} />}
+
       <h2 className="mb-3 text-sm font-semibold text-slate-700">Pick a date</h2>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2" role="listbox" aria-label="Date">
         {days.map((d) => (
@@ -118,8 +187,8 @@ function DateTimeStep({ slug, service, date, time, onDate, onTime, refreshKey, o
             role="option"
             aria-selected={d.str === date}
             onClick={() => onDate(d.str)}
-            className={`flex h-[76px] w-16 shrink-0 flex-col items-center justify-center rounded-2xl border text-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
-              d.str === date ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+            className={`flex h-[76px] w-16 shrink-0 flex-col items-center justify-center rounded-2xl border text-center transition active:scale-95 ${focusRing} ${
+              d.str === date ? 'border-indigo-600 bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'border-slate-200/80 bg-white text-slate-700 hover:border-indigo-300'
             }`}
           >
             <span className="text-xs font-medium opacity-80">{d.weekday}</span>
@@ -137,8 +206,8 @@ function DateTimeStep({ slug, service, date, time, onDate, onTime, refreshKey, o
           ))}
         </div>
       ) : slots.length === 0 ? (
-        <Card>
-          <EmptyState icon={CalendarX} title="No available times" description="This day is closed or fully booked. Try another date." />
+        <Card className="border-slate-200/80">
+          <EmptyState icon={CalendarX} title="No available times" description="This day is closed, fully booked or the chosen specialist is away. Try another date or specialist." />
         </Card>
       ) : (
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4" role="listbox" aria-label="Time">
@@ -149,8 +218,8 @@ function DateTimeStep({ slug, service, date, time, onDate, onTime, refreshKey, o
               role="option"
               aria-selected={s === time}
               onClick={() => onTime(s)}
-              className={`h-12 rounded-xl border text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
-                s === time ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+              className={`h-12 rounded-xl border text-sm font-semibold transition active:scale-95 ${focusRing} ${
+                s === time ? 'border-indigo-600 bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'border-slate-200/80 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40'
               }`}
             >
               {formatTime(s)}
@@ -162,9 +231,10 @@ function DateTimeStep({ slug, service, date, time, onDate, onTime, refreshKey, o
   );
 }
 
-function SummaryRows({ service, date, time }) {
+function SummaryRows({ service, date, time, staffName }) {
   const rows = [
     ['Service', service.title],
+    ['Specialist', staffName],
     ['Date', formatLongDate(date)],
     ['Time', formatTime(time)],
     ['Duration', formatDuration(service.durationMin)],
@@ -175,7 +245,7 @@ function SummaryRows({ service, date, time }) {
       {rows.map(([k, v]) => (
         <div key={k} className="flex justify-between gap-4 py-2.5">
           <dt className="text-slate-500">{k}</dt>
-          <dd className="text-right font-medium text-slate-900">{v}</dd>
+          <dd className={`text-right font-medium ${k === 'Price' ? 'text-emerald-600' : 'text-slate-900'}`}>{v}</dd>
         </div>
       ))}
     </dl>
@@ -186,15 +256,15 @@ function Confirmation({ result, onNew }) {
   const { appointment: a, business } = result;
   return (
     <div className="text-center">
-      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
         <CheckCircle2 size={36} />
       </div>
-      <h2 className="text-2xl font-bold text-slate-900">You&apos;re booked!</h2>
+      <h2 className="text-2xl font-bold tracking-tight text-slate-900">You&apos;re booked!</h2>
       <p className="mt-1 text-sm text-slate-500">
         Your appointment at {business.name} is confirmed. Reference #{a.id}.
       </p>
-      <Card className="mt-6 px-5 py-2 text-left">
-        <SummaryRows service={a.service} date={a.date} time={a.startTime} />
+      <Card className="mt-6 border-slate-200/80 px-5 py-2 text-left">
+        <SummaryRows service={a.service} date={a.date} time={a.startTime} staffName={a.staff.name} />
         <dl className="divide-y divide-slate-100 border-t border-slate-100 text-sm">
           <div className="flex justify-between gap-4 py-2.5">
             <dt className="text-slate-500">Name</dt>
@@ -202,11 +272,20 @@ function Confirmation({ result, onNew }) {
           </div>
           <div className="flex justify-between gap-4 py-2.5">
             <dt className="text-slate-500">Phone</dt>
-            <dd className="font-medium text-slate-900">{a.clientPhone}</dd>
+            <dd className="font-medium text-slate-900">{formatMobile(a.clientPhone)}</dd>
           </div>
+          {business.address && (
+            <div className="flex justify-between gap-4 py-2.5">
+              <dt className="text-slate-500">Location</dt>
+              <dd className="text-right font-medium text-slate-900">{business.address}</dd>
+            </div>
+          )}
         </dl>
       </Card>
-      <Button variant="secondary" className="mt-6 w-full py-3.5" onClick={onNew}>
+      <Button className="mt-6 h-12 w-full text-base" icon={CalendarPlus} onClick={() => downloadIcs(result)}>
+        Add to Calendar (.ics)
+      </Button>
+      <Button variant="secondary" className="mt-3 h-12 w-full" onClick={onNew}>
         Book another appointment
       </Button>
     </div>
@@ -221,6 +300,7 @@ export default function BookingPage() {
   const [notFound, setNotFound] = useState(false);
   const [step, setStep] = useState(0);
   const [service, setService] = useState(null);
+  const [staffId, setStaffId] = useState(ANY);
   const [date, setDate] = useState(() => toDateStr(new Date()));
   const [time, setTime] = useState(null);
   const [form, setForm] = useState({ clientName: '', clientPhone: '', notes: '' });
@@ -253,6 +333,11 @@ export default function BookingPage() {
     goTo(1);
   };
 
+  const selectStaff = (id) => {
+    setStaffId(id);
+    setTime(null);
+  };
+
   const selectDate = (d) => {
     setDate(d);
     setTime(null);
@@ -260,12 +345,29 @@ export default function BookingPage() {
 
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
+  const staffName = staffId === ANY ? 'Any available' : profile?.staff.find((s) => s.id === staffId)?.name;
+
   const submit = async (e) => {
     e.preventDefault();
+    const clientErrors = {};
+    if (form.clientName.trim().length < 2) clientErrors.clientName = 'Name must be at least 2 characters.';
+    if (!normalizeMobile(form.clientPhone)) clientErrors.clientPhone = PHONE_ERROR;
+    if (Object.keys(clientErrors).length) {
+      setErrors(clientErrors);
+      toast.error('Please fix the highlighted fields.');
+      return;
+    }
+
     setSubmitting(true);
     setErrors({});
     try {
-      const { data } = await api.post(`/public/${slug}/appointments`, { serviceId: service.id, date, time, ...form });
+      const { data } = await api.post(`/public/${slug}/appointments`, {
+        serviceId: service.id,
+        staffId: staffId === ANY ? null : staffId,
+        date,
+        time,
+        ...form,
+      });
       setResult(data);
       toast.success('Appointment booked successfully.');
       goTo(3);
@@ -291,6 +393,7 @@ export default function BookingPage() {
   const reset = () => {
     setResult(null);
     setService(null);
+    setStaffId(ANY);
     setTime(null);
     setForm({ clientName: '', clientPhone: '', notes: '' });
     setDate(toDateStr(new Date()));
@@ -308,18 +411,42 @@ export default function BookingPage() {
   }
 
   const confirmed = step === 3 && result;
+  const business = profile?.business;
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-100 bg-white">
-        <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
-            <CalendarCheck size={20} />
-          </span>
-          <div className="min-w-0">
-            {profile ? <h1 className="truncate text-base font-bold text-slate-900">{profile.business.name}</h1> : <Skeleton className="h-5 w-44" />}
-            <p className="text-xs text-slate-500">Online appointment booking</p>
+      <header className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white">
+        <div aria-hidden="true" className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+        <div className="relative mx-auto max-w-xl px-4 pb-7 pt-6">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
+              <CalendarCheck size={22} />
+            </span>
+            <div className="min-w-0">
+              {business ? (
+                <>
+                  {categoryLabel(business.category) && <p className="text-xs font-semibold uppercase tracking-wider text-indigo-100">{categoryLabel(business.category)}</p>}
+                  <h1 className="truncate text-xl font-bold tracking-tight">{business.name}</h1>
+                </>
+              ) : (
+                <div className="h-6 w-48 animate-pulse rounded-lg bg-white/25" />
+              )}
+            </div>
           </div>
+          {business && (business.address || business.phone) && (
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-indigo-100">
+              {business.address && (
+                <li className="flex items-center gap-1.5">
+                  <MapPin size={14} /> {business.address}
+                </li>
+              )}
+              {business.phone && (
+                <li className="flex items-center gap-1.5">
+                  <Phone size={14} /> {formatMobile(business.phone)}
+                </li>
+              )}
+            </ul>
+          )}
         </div>
       </header>
 
@@ -329,7 +456,7 @@ export default function BookingPage() {
         {!profile ? (
           <div className="space-y-3">
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-[72px] rounded-2xl" />
+              <Skeleton key={i} className="h-[76px] rounded-2xl" />
             ))}
           </div>
         ) : confirmed ? (
@@ -338,7 +465,7 @@ export default function BookingPage() {
           <>
             {step === 0 && (
               <>
-                <h2 className="mb-1 text-xl font-bold text-slate-900">Select a service</h2>
+                <h2 className="mb-1 text-xl font-bold tracking-tight text-slate-900">Select a service</h2>
                 <p className="mb-4 text-sm text-slate-500">What would you like to book?</p>
                 <ServiceStep services={profile.services} selected={service} onSelect={selectService} />
               </>
@@ -348,6 +475,9 @@ export default function BookingPage() {
               <DateTimeStep
                 slug={slug}
                 service={service}
+                staff={profile.staff}
+                staffId={staffId}
+                onStaff={selectStaff}
                 date={date}
                 time={time}
                 onDate={selectDate}
@@ -358,21 +488,22 @@ export default function BookingPage() {
             )}
 
             {step === 2 && (
-              <form id="details-form" onSubmit={submit} className="space-y-4">
-                <h2 className="text-xl font-bold text-slate-900">Your details</h2>
-                <Card className="px-5 py-2">
-                  <SummaryRows service={service} date={date} time={time} />
+              <form id="details-form" onSubmit={submit} className="space-y-4" noValidate>
+                <h2 className="text-xl font-bold tracking-tight text-slate-900">Your details</h2>
+                <Card className="border-slate-200/80 px-5 py-2">
+                  <SummaryRows service={service} date={date} time={time} staffName={staffName} />
                 </Card>
                 <Input label="Full name" value={form.clientName} onChange={setField('clientName')} error={errors.clientName} autoComplete="name" required className="py-3" />
                 <Input
-                  label="Phone number"
+                  label="Mobile number"
                   type="tel"
                   inputMode="tel"
                   value={form.clientPhone}
                   onChange={setField('clientPhone')}
                   error={errors.clientPhone}
+                  hint="Turkish mobile number, e.g. 0532 123 45 67"
                   autoComplete="tel"
-                  placeholder="+90 5xx xxx xx xx"
+                  placeholder="05XX XXX XX XX"
                   required
                   className="py-3"
                 />

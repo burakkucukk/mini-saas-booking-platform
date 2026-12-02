@@ -20,17 +20,24 @@ const plusMin = (offsetDays, hhmm, mins) => {
   return ts(offsetDays, `${pad(Math.floor(total / 60))}:${pad(total % 60)}`);
 };
 
-async function insertBusiness(client, { owner, business, services, hours }) {
+async function insertBusiness(client, { owner, business, staff, services, hours }) {
   const hash = await bcrypt.hash(DEMO_PASSWORD, env.bcryptSaltRounds);
   const u = await client.query(
     `INSERT INTO users (name, email, password_hash, role) VALUES ($1,$2,$3,'owner') RETURNING id`,
     [owner.name, owner.email, hash]
   );
   const b = await client.query(
-    `INSERT INTO businesses (name, slug, owner_id) VALUES ($1,$2,$3) RETURNING id`,
-    [business.name, business.slug, u.rows[0].id]
+    `INSERT INTO businesses (name, slug, owner_id, category, address, phone, bio, latitude, longitude)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+    [business.name, business.slug, u.rows[0].id, business.category, business.address, business.phone, business.bio, business.lat, business.lng]
   );
   const businessId = b.rows[0].id;
+
+  const staffIds = [];
+  for (const [name, title] of staff) {
+    const r = await client.query('INSERT INTO staff (business_id, name, title) VALUES ($1,$2,$3) RETURNING id', [businessId, name, title]);
+    staffIds.push(r.rows[0].id);
+  }
 
   const serviceIds = [];
   for (const s of services) {
@@ -48,15 +55,15 @@ async function insertBusiness(client, { owner, business, services, hours }) {
       [businessId, h.day, h.start, h.end, h.breakStart || null, h.breakEnd || null]
     );
   }
-  return { businessId, serviceIds };
+  return { businessId, serviceIds, staffIds };
 }
 
-async function insertAppointments(client, businessId, durations, rows) {
-  for (const [day, time, serviceId, name, phone, status, notes] of rows) {
+async function insertAppointments(client, { businessId, staffIds }, durations, rows) {
+  for (const [day, time, serviceId, staffIdx, name, phone, status, notes] of rows) {
     await client.query(
-      `INSERT INTO appointments (business_id, service_id, client_name, client_phone, start_at, end_at, status, notes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [businessId, serviceId, name, phone, ts(day, time), plusMin(day, time, durations[serviceId]), status, notes || null]
+      `INSERT INTO appointments (business_id, service_id, staff_id, client_name, client_phone, start_at, end_at, status, notes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [businessId, serviceId, staffIds[staffIdx], name, phone, ts(day, time), plusMin(day, time, durations[serviceId]), status, notes || null]
     );
   }
 }
@@ -66,17 +73,31 @@ async function seed() {
   try {
     await client.query('BEGIN');
     await client.query(
-      'TRUNCATE financial_records, appointments, working_hours, services, businesses, users RESTART IDENTITY CASCADE'
+      'TRUNCATE notifications, favorites, reviews, financial_records, appointments, blocked_dates, staff, working_hours, services, businesses, users RESTART IDENTITY CASCADE'
     );
 
-    // ---- Business 1: barber shop (Mon-Sat, lunch break) ----
+    // ---- Business 1: barber shop in Kadikoy (Mon-Sat, lunch break, 3 barbers) ----
     const barber = await insertBusiness(client, {
       owner: { name: 'Alex Morgan', email: 'barber@demo.com' },
-      business: { name: 'Classic Cuts Barbershop', slug: 'classic-cuts' },
+      business: {
+        name: 'Classic Cuts Barbershop',
+        slug: 'classic-cuts',
+        category: 'barber',
+        address: 'Caferaga Mah. Moda Cd. No: 42, Kadikoy, Istanbul',
+        phone: '+902165550142',
+        bio: 'Traditional barbering with a modern touch. Precision cuts, beard sculpting and hot towel shaves in the heart of Kadikoy.',
+        lat: 40.9877,
+        lng: 29.0279,
+      },
+      staff: [
+        ['Alex Morgan', 'Master Barber & Owner'],
+        ['Jordan Blake', 'Senior Barber'],
+        ['Casey Ruiz', 'Barber'],
+      ],
       services: [
         { title: "Men's Haircut", duration: 30, price: 250 },
-        { title: 'Beard Trim', duration: 20, price: 150 },
-        { title: 'Haircut & Beard Combo', duration: 45, price: 350 },
+        { title: 'Beard Trim', duration: 30, price: 150 },
+        { title: 'Haircut & Beard Combo', duration: 60, price: 350 },
         { title: 'Hot Towel Shave', duration: 30, price: 200 },
       ],
       hours: [1, 2, 3, 4, 5, 6].map((day) => ({
@@ -88,14 +109,27 @@ async function seed() {
       })),
     });
 
-    // ---- Business 2: dietitian (Mon-Fri) ----
+    // ---- Business 2: dietitian clinic in Nisantasi (Mon-Fri, 2 dietitians) ----
     const diet = await insertBusiness(client, {
       owner: { name: 'Dr. Emma Collins', email: 'dietitian@demo.com' },
-      business: { name: 'Balance Nutrition Clinic', slug: 'balance-nutrition' },
+      business: {
+        name: 'Balance Nutrition Clinic',
+        slug: 'balance-nutrition',
+        category: 'dietitian',
+        address: 'Tesvikiye Mah. Valikonagi Cd. No: 18/4, Sisli, Istanbul',
+        phone: '+902125550188',
+        bio: 'Evidence-based nutrition coaching: personalised meal plans, body composition tracking and ongoing support.',
+        lat: 41.0489,
+        lng: 28.9943,
+      },
+      staff: [
+        ['Dr. Emma Collins', 'Clinical Dietitian & Owner'],
+        ['Dr. Noah Bennett', 'Sports Nutritionist'],
+      ],
       services: [
         { title: 'Initial Consultation', duration: 60, price: 800 },
         { title: 'Follow-up Session', duration: 30, price: 450 },
-        { title: 'Meal Plan Review', duration: 45, price: 600 },
+        { title: 'Meal Plan Review', duration: 60, price: 600 },
       ],
       hours: [1, 2, 3, 4, 5].map((day) => ({
         day,
@@ -106,38 +140,46 @@ async function seed() {
       })),
     });
 
-    // ---- Appointments (relative to today so the calendar always has data) ----
+    // Days off: the whole barbershop is closed on a holiday, and one barber is on leave.
+    await client.query(
+      'INSERT INTO blocked_dates (business_id, staff_id, blocked_date, reason) VALUES ($1,NULL,$2,$3), ($1,$4,$5,$6)',
+      [barber.businessId, dateStr(addDays(21)), 'Public holiday', barber.staffIds[2], dateStr(addDays(8)), 'Annual leave']
+    );
+
+    // ---- Appointments (relative to today so the calendar always has data). Columns: day, time, service, staff #, client, phone, status, notes ----
     const [haircut, beard, combo, shave] = barber.serviceIds;
     await insertAppointments(
       client,
-      barber.businessId,
-      { [haircut]: 30, [beard]: 20, [combo]: 45, [shave]: 30 },
+      barber,
+      { [haircut]: 30, [beard]: 30, [combo]: 60, [shave]: 30 },
       [
-        [-14, '10:00', haircut, 'Daniel Reed', '+90 555 100 0001', 'completed'],
-        [-10, '11:00', combo, 'Michael Brown', '+90 555 100 0002', 'completed'],
-        [-7, '15:00', beard, 'Daniel Reed', '+90 555 100 0001', 'completed'],
-        [-3, '09:30', haircut, 'Chris Taylor', '+90 555 100 0003', 'completed'],
-        [-2, '16:00', shave, 'Michael Brown', '+90 555 100 0002', 'cancelled', 'Client cancelled by phone.'],
-        [0, '10:00', haircut, 'Ryan Walker', '+90 555 100 0004', 'confirmed'],
-        [0, '11:30', combo, 'Daniel Reed', '+90 555 100 0001', 'confirmed'],
-        [0, '15:00', beard, 'Sam Bennett', '+90 555 100 0005', 'confirmed'],
-        [1, '09:00', haircut, 'Chris Taylor', '+90 555 100 0003', 'confirmed'],
-        [1, '14:00', shave, 'Michael Brown', '+90 555 100 0002', 'confirmed'],
-        [2, '17:00', combo, 'Ryan Walker', '+90 555 100 0004', 'confirmed'],
-        [4, '10:30', haircut, 'Sam Bennett', '+90 555 100 0005', 'confirmed'],
+        [-14, '10:00', haircut, 0, 'Daniel Reed', '+905551000001', 'completed'],
+        [-10, '11:00', combo, 1, 'Michael Brown', '+905551000002', 'completed'],
+        [-7, '15:00', beard, 2, 'Daniel Reed', '+905551000001', 'completed'],
+        [-3, '09:30', haircut, 0, 'Chris Taylor', '+905551000003', 'completed'],
+        [-2, '16:00', shave, 1, 'Michael Brown', '+905551000002', 'cancelled', 'Client cancelled by phone.'],
+        [-1, '12:00', haircut, 2, 'Sam Bennett', '+905551000005', 'no_show'],
+        [0, '10:00', haircut, 0, 'Ryan Walker', '+905551000004', 'confirmed'],
+        [0, '10:00', beard, 1, 'Eric Stone', '+905551000006', 'confirmed'],
+        [0, '11:30', combo, 0, 'Daniel Reed', '+905551000001', 'confirmed'],
+        [0, '15:00', beard, 2, 'Sam Bennett', '+905551000005', 'confirmed'],
+        [1, '09:00', haircut, 1, 'Chris Taylor', '+905551000003', 'confirmed'],
+        [1, '14:00', shave, 0, 'Michael Brown', '+905551000002', 'confirmed'],
+        [2, '17:00', combo, 2, 'Ryan Walker', '+905551000004', 'confirmed'],
+        [4, '10:30', haircut, 1, 'Sam Bennett', '+905551000005', 'confirmed'],
       ]
     );
 
     const [initial, followUp, review] = diet.serviceIds;
     await insertAppointments(
       client,
-      diet.businessId,
-      { [initial]: 60, [followUp]: 30, [review]: 45 },
+      diet,
+      { [initial]: 60, [followUp]: 30, [review]: 60 },
       [
-        [-5, '10:00', initial, 'Olivia Hughes', '+90 555 200 0001', 'completed'],
-        [1, '11:00', followUp, 'Olivia Hughes', '+90 555 200 0001', 'confirmed'],
-        [1, '14:00', initial, 'Liam Foster', '+90 555 200 0002', 'confirmed'],
-        [3, '15:30', review, 'Sophia Grant', '+90 555 200 0003', 'confirmed'],
+        [-5, '10:00', initial, 0, 'Olivia Hughes', '+905552000001', 'completed'],
+        [1, '11:00', followUp, 0, 'Olivia Hughes', '+905552000001', 'confirmed'],
+        [1, '14:00', initial, 1, 'Liam Foster', '+905552000002', 'confirmed'],
+        [3, '15:30', review, 0, 'Sophia Grant', '+905552000003', 'confirmed'],
       ]
     );
 

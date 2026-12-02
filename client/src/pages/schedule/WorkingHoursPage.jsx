@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Coffee, Save } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
-import { Button, Card, PageHeader, Skeleton } from '../../components/ui';
+import { Button, Card, PageHeader, Skeleton, Toggle } from '../../components/ui';
+import DaysOffSection from './DaysOffSection';
 import { DAY_NAMES, DISPLAY_DAY_ORDER } from '../../utils/format';
 
 const DEFAULT_DAY = { startTime: '09:00', endTime: '18:00', breakStart: null, breakEnd: null };
@@ -18,21 +19,6 @@ function TimeInput({ value, onChange, label, invalid }) {
         invalid ? 'border-rose-300 focus:ring-rose-200' : 'border-slate-200 focus:border-indigo-400 focus:ring-indigo-100'
       }`}
     />
-  );
-}
-
-function Toggle({ checked, onChange, label }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? 'bg-emerald-500' : 'bg-slate-300'}`}
-    >
-      <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${checked ? 'translate-x-5' : ''}`} />
-    </button>
   );
 }
 
@@ -151,6 +137,8 @@ export default function WorkingHoursPage() {
           })}
         </Card>
       )}
+
+      <DaysOffSection />
     </>
   );
 }

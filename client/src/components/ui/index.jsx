@@ -126,3 +126,62 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', l
     </Modal>
   );
 }
+
+const AVATAR_TONES = [
+  'bg-indigo-100 text-indigo-700',
+  'bg-emerald-100 text-emerald-700',
+  'bg-amber-100 text-amber-700',
+  'bg-rose-100 text-rose-700',
+  'bg-sky-100 text-sky-700',
+  'bg-violet-100 text-violet-700',
+];
+
+const AVATAR_SIZES = { sm: 'h-8 w-8 text-xs', md: 'h-11 w-11 text-sm', lg: 'h-14 w-14 text-base' };
+
+/** Initials avatar; the tint is derived from the id/name so a person always keeps the same colour. */
+export function Avatar({ name, seed = name, size = 'md', className = '' }) {
+  const initials = name
+    .split(' ')
+    .filter((p) => /^\p{L}/u.test(p))
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+  const hash = [...String(seed)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  return (
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${AVATAR_SIZES[size]} ${AVATAR_TONES[hash % AVATAR_TONES.length]} ${className}`}>
+      {initials}
+    </span>
+  );
+}
+
+const BADGE_TONES = {
+  slate: 'bg-slate-100 text-slate-600',
+  emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-600/15',
+  amber: 'bg-amber-50 text-amber-700 ring-amber-600/15',
+  rose: 'bg-rose-50 text-rose-700 ring-rose-600/15',
+  indigo: 'bg-indigo-50 text-indigo-700 ring-indigo-600/15',
+};
+
+export function Badge({ tone = 'slate', children, className = '' }) {
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-transparent ${BADGE_TONES[tone]} ${className}`}>
+      {children}
+    </span>
+  );
+}
+
+export function Toggle({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${checked ? 'bg-emerald-500' : 'bg-slate-300'}`}
+    >
+      <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${checked ? 'translate-x-5' : ''}`} />
+    </button>
+  );
+}

@@ -8,6 +8,7 @@ const { slugify } = require('../utils/slug');
 const userRepo = require('../repositories/userRepository');
 const businessRepo = require('../repositories/businessRepository');
 const workingHoursRepo = require('../repositories/workingHoursRepository');
+const staffRepo = require('../repositories/staffRepository');
 
 // Default schedule created for every new business: Mon-Fri 09:00-18:00 (0 = Sunday).
 const DEFAULT_HOURS = [1, 2, 3, 4, 5].map((dayOfWeek) => ({ dayOfWeek, startTime: '09:00', endTime: '18:00' }));
@@ -43,7 +44,7 @@ async function pickFreeSlug(db, base) {
 
 /**
  * Registers an owner. ONE transaction creates:
- *   users -> businesses (unique slug) -> default working hours.
+ *   users -> businesses (unique slug) -> default working hours -> default staff member (the owner).
  * Any failure rolls everything back.
  */
 async function register(input) {
@@ -67,6 +68,7 @@ async function register(input) {
         for (const day of DEFAULT_HOURS) {
           await workingHoursRepo.insert(client, createdBusiness.id, day);
         }
+        await staffRepo.create(client, createdBusiness.id, { name, title: 'Owner' });
         return { user: createdUser, business: createdBusiness };
       });
       return buildSession(user, business);

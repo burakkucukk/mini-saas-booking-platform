@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { CalendarCheck, Clock, LayoutDashboard, LogOut, Menu, Briefcase, X } from 'lucide-react';
+import { CalendarCheck, Clock, LayoutDashboard, LogOut, Menu, Briefcase, Users, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import BookingLink from './BookingLink';
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/dashboard/services', label: 'Services', icon: Briefcase },
+  { to: '/dashboard/staff', label: 'Staff', icon: Users },
   { to: '/dashboard/working-hours', label: 'Working Hours', icon: Clock },
 ];
 
