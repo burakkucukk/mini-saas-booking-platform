@@ -12,6 +12,7 @@
     "axios": "^1.21.1",
     "chart.js": "^4.6.2",
     "lucide-react": "^1.86.0",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-chartjs-2": "^6.0.0",
     "react-dom": "^19.3.1",

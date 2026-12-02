@@ -22,4 +22,14 @@ router.get('/blocked-dates', controller.listBlockedDates);
 router.post('/blocked-dates', controller.createBlockedDate);
 router.delete('/blocked-dates/:id', controller.deleteBlockedDate);
 
+router.get('/dashboard', controller.getDashboard);
+
+router.get('/appointments', controller.listAppointments);
+router.post('/appointments', controller.createAppointment);
+router.patch('/appointments/:id/status', controller.updateAppointmentStatus);
+router.patch('/appointments/:id/notes', controller.updateAppointmentNotes);
+
+router.get('/customers', controller.listCustomers);
+router.get('/customers/:phone/appointments', controller.getCustomerAppointments);
+
 module.exports = router;

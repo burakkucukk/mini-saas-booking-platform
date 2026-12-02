@@ -124,9 +124,8 @@ function parseBooking(input) {
  * A specific staff member is checked on their own; "Any Available" takes the first free staff member under the lock.
  * No free staff member throws 409, so withTransaction ROLLBACKs and always releases the client.
  */
-async function createAppointment(slug, input) {
+async function bookForBusiness(business, input) {
   const booking = parseBooking(input);
-  const business = await requireBusiness(slug);
   const service = await requireService(business.id, booking.serviceId);
   await requireActiveStaff(business.id, booking.staffId);
 
@@ -161,6 +160,7 @@ async function createAppointment(slug, input) {
       startAt,
       endAt,
       notes: booking.notes,
+      priceSnapshot: service.price,
     });
     return { row: inserted, staffId: assigned };
   });
@@ -178,6 +178,7 @@ async function createAppointment(slug, input) {
       clientName: row.client_name,
       clientPhone: row.client_phone,
       notes: row.notes,
+      priceSnapshot: Number(row.price_snapshot),
       service,
       staff: { id: member.id, name: member.name, title: member.title },
     },
@@ -185,4 +186,9 @@ async function createAppointment(slug, input) {
   };
 }
 
-module.exports = { getProfile, getSlots, createAppointment };
+/** Public booking: the business is resolved from the URL slug. */
+async function createAppointment(slug, input) {
+  return bookForBusiness(await requireBusiness(slug), input);
+}
+
+module.exports = { getProfile, getSlots, createAppointment, bookForBusiness };

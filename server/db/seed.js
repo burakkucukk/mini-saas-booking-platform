@@ -58,12 +58,12 @@ async function insertBusiness(client, { owner, business, staff, services, hours 
   return { businessId, serviceIds, staffIds };
 }
 
-async function insertAppointments(client, { businessId, staffIds }, durations, rows) {
+async function insertAppointments(client, { businessId, staffIds }, durations, prices, rows) {
   for (const [day, time, serviceId, staffIdx, name, phone, status, notes] of rows) {
     await client.query(
-      `INSERT INTO appointments (business_id, service_id, staff_id, client_name, client_phone, start_at, end_at, status, notes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [businessId, serviceId, staffIds[staffIdx], name, phone, ts(day, time), plusMin(day, time, durations[serviceId]), status, notes || null]
+      `INSERT INTO appointments (business_id, service_id, staff_id, client_name, client_phone, start_at, end_at, status, notes, price_snapshot)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [businessId, serviceId, staffIds[staffIdx], name, phone, ts(day, time), plusMin(day, time, durations[serviceId]), status, notes || null, prices[serviceId]]
     );
   }
 }
@@ -152,6 +152,7 @@ async function seed() {
       client,
       barber,
       { [haircut]: 30, [beard]: 30, [combo]: 60, [shave]: 30 },
+      { [haircut]: 250, [beard]: 150, [combo]: 350, [shave]: 200 },
       [
         [-14, '10:00', haircut, 0, 'Daniel Reed', '+905551000001', 'completed'],
         [-10, '11:00', combo, 1, 'Michael Brown', '+905551000002', 'completed'],
@@ -175,6 +176,7 @@ async function seed() {
       client,
       diet,
       { [initial]: 60, [followUp]: 30, [review]: 60 },
+      { [initial]: 800, [followUp]: 450, [review]: 600 },
       [
         [-5, '10:00', initial, 0, 'Olivia Hughes', '+905552000001', 'completed'],
         [1, '11:00', followUp, 0, 'Olivia Hughes', '+905552000001', 'confirmed'],

@@ -2,6 +2,9 @@ const serviceService = require('../services/serviceService');
 const scheduleService = require('../services/scheduleService');
 const staffService = require('../services/staffService');
 const blockedDateService = require('../services/blockedDateService');
+const appointmentService = require('../services/businessAppointmentService');
+const customerService = require('../services/customerService');
+const dashboardService = require('../services/dashboardService');
 const { idParam } = require('../utils/validators');
 
 // businessId always comes from the verified JWT (req.user), never from the client.
@@ -63,7 +66,37 @@ async function deleteBlockedDate(req, res) {
   res.status(204).end();
 }
 
+async function getDashboard(req, res) {
+  res.json(await dashboardService.getDashboard(req.user.businessId));
+}
+
+async function listAppointments(req, res) {
+  res.json(await appointmentService.list(req.user.businessId, req.query));
+}
+
+async function createAppointment(req, res) {
+  res.status(201).json(await appointmentService.createWalkIn(req.user.businessId, req.body || {}));
+}
+
+async function updateAppointmentStatus(req, res) {
+  res.json(await appointmentService.updateStatus(req.user.businessId, idParam(req.params.id), (req.body || {}).status));
+}
+
+async function updateAppointmentNotes(req, res) {
+  res.json(await appointmentService.updateNotes(req.user.businessId, idParam(req.params.id), req.body || {}));
+}
+
+async function listCustomers(req, res) {
+  res.json(await customerService.list(req.user.businessId, req.query.search));
+}
+
+async function getCustomerAppointments(req, res) {
+  res.json(await customerService.history(req.user.businessId, req.params.phone));
+}
+
 module.exports = {
+  getDashboard, listAppointments, createAppointment, updateAppointmentStatus, updateAppointmentNotes,
+  listCustomers, getCustomerAppointments,
   listServices, createService, updateService, deleteService,
   getSchedule, updateSchedule,
   listStaff, createStaff, updateStaff, deleteStaff,

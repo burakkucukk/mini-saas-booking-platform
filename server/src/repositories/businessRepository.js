@@ -36,6 +36,11 @@ async function findBySlug(slug) {
   return rows[0] ? toProfile(rows[0]) : null;
 }
 
+async function findById(businessId) {
+  const { rows } = await query(`SELECT ${PROFILE_COLUMNS} FROM businesses WHERE id = $1`, [businessId]);
+  return rows[0] ? toProfile(rows[0]) : null;
+}
+
 /** Row-level lock on the business row: serialises concurrent bookings of the same business. */
 async function lockForBooking(client, businessId) {
   await client.query('SELECT id FROM businesses WHERE id = $1 FOR UPDATE', [businessId]);
@@ -48,4 +53,4 @@ async function findSlugsLike(db, base) {
   return rows.map((r) => r.slug);
 }
 
-module.exports = { create, findByOwnerId, findBySlug, lockForBooking, findSlugsLike };
+module.exports = { create, findByOwnerId, findBySlug, findById, lockForBooking, findSlugsLike };

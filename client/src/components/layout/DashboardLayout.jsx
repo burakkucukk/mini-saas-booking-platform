@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { CalendarCheck, Clock, LayoutDashboard, LogOut, Menu, Briefcase, Users, X } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Clock, Contact, LayoutDashboard, LogOut, Menu, Briefcase, Users, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import BookingLink from './BookingLink';
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/dashboard/appointments', label: 'Appointments', icon: CalendarDays },
+  { to: '/dashboard/customers', label: 'Customers', icon: Contact },
   { to: '/dashboard/services', label: 'Services', icon: Briefcase },
   { to: '/dashboard/staff', label: 'Staff', icon: Users },
   { to: '/dashboard/working-hours', label: 'Working Hours', icon: Clock },
 ];
+
+// Data-dense pages get more horizontal room.
+const WIDE_ROUTES = ['/dashboard/appointments', '/dashboard/customers'];
 
 function SidebarContent({ onNavigate }) {
   const { user, business, logout } = useAuth();
@@ -72,6 +77,7 @@ export default function DashboardLayout() {
   const [open, setOpen] = useState(false);
   const { business } = useAuth();
   const location = useLocation();
+  const wide = WIDE_ROUTES.some((r) => location.pathname.startsWith(r));
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -101,7 +107,7 @@ export default function DashboardLayout() {
       )}
 
       <main className="lg:pl-64">
-        <div key={location.pathname} className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div key={location.pathname} className={`mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${wide ? 'max-w-7xl' : 'max-w-5xl'}`}>
           <Outlet />
         </div>
       </main>

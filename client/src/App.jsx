@@ -9,6 +9,8 @@ import DashboardPage from './pages/dashboard/DashboardPage';
 import ServicesPage from './pages/services/ServicesPage';
 import StaffPage from './pages/staff/StaffPage';
 import WorkingHoursPage from './pages/schedule/WorkingHoursPage';
+import AppointmentsPage from './pages/calendar/AppointmentsPage';
+import CustomersPage from './pages/customers/CustomersPage';
 import BookingPage from './pages/booking/BookingPage';
 
 export default function App() {
@@ -25,6 +27,8 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<DashboardLayout />}>
                 <Route index element={<DashboardPage />} />
+                <Route path="appointments" element={<AppointmentsPage />} />
+                <Route path="customers" element={<CustomersPage />} />
                 <Route path="services" element={<ServicesPage />} />
                 <Route path="staff" element={<StaffPage />} />
                 <Route path="working-hours" element={<WorkingHoursPage />} />
