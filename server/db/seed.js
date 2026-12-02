@@ -27,9 +27,9 @@ async function insertBusiness(client, { owner, business, staff, services, hours 
     [owner.name, owner.email, hash]
   );
   const b = await client.query(
-    `INSERT INTO businesses (name, slug, owner_id, category, address, phone, bio, latitude, longitude)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-    [business.name, business.slug, u.rows[0].id, business.category, business.address, business.phone, business.bio, business.lat, business.lng]
+    `INSERT INTO businesses (name, slug, owner_id, category, address, phone, bio, latitude, longitude, accent_color)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+    [business.name, business.slug, u.rows[0].id, business.category, business.address, business.phone, business.bio, business.lat, business.lng, business.accent || '#4f46e5']
   );
   const businessId = b.rows[0].id;
 
@@ -140,6 +140,87 @@ async function seed() {
       })),
     });
 
+    // ---- Businesses 3-5: extra Istanbul listings so the explore map and cards look full ----
+    const openDays = (start, end, breakStart, breakEnd, days = [1, 2, 3, 4, 5]) =>
+      days.map((day) => ({ day, start, end, breakStart, breakEnd }));
+
+    await insertBusiness(client, {
+      owner: { name: 'Marcus Webb', email: 'tailor@demo.com' },
+      business: {
+        name: 'Webb & Sons Tailoring',
+        slug: 'webb-tailoring',
+        category: 'tailor',
+        address: 'Sinanpasa Mah. Cayirli Sk. No: 7, Besiktas, Istanbul',
+        phone: '+902125550173',
+        bio: 'Bespoke suits, shirts and alterations crafted by hand. Fittings by appointment, with fabrics sourced from Italy and England.',
+        lat: 41.0422,
+        lng: 29.0083,
+        accent: '#0f766e',
+      },
+      staff: [
+        ['Marcus Webb', 'Master Tailor & Owner'],
+        ['Elena Ross', 'Alterations Specialist'],
+      ],
+      services: [
+        { title: 'Suit Fitting', duration: 60, price: 600 },
+        { title: 'Alterations Consultation', duration: 30, price: 150 },
+        { title: 'Bespoke Shirt Measurement', duration: 60, price: 400 },
+      ],
+      hours: openDays('10:00', '18:30', '13:00', '14:00', [1, 2, 3, 4, 5, 6]),
+    });
+
+    await insertBusiness(client, {
+      owner: { name: 'Sofia Laurent', email: 'beauty@demo.com' },
+      business: {
+        name: 'Luna Beauty Studio',
+        slug: 'luna-beauty',
+        category: 'beauty',
+        address: 'Cihangir Mah. Sormagir Sk. No: 11, Beyoglu, Istanbul',
+        phone: '+902125550199',
+        bio: 'A calm boutique studio for facials, manicures and lash styling, using cruelty-free products in the heart of Cihangir.',
+        lat: 41.0319,
+        lng: 28.9835,
+        accent: '#db2777',
+      },
+      staff: [
+        ['Sofia Laurent', 'Lead Esthetician & Owner'],
+        ['Maya Quinn', 'Nail Artist'],
+        ['Ivy Chen', 'Lash Technician'],
+      ],
+      services: [
+        { title: 'Signature Facial', duration: 60, price: 750 },
+        { title: 'Classic Manicure', duration: 30, price: 300 },
+        { title: 'Lash Lift & Tint', duration: 60, price: 550 },
+        { title: 'Gel Pedicure', duration: 60, price: 450 },
+      ],
+      hours: openDays('10:00', '19:00', '14:00', '14:30', [1, 2, 3, 4, 5, 6]),
+    });
+
+    await insertBusiness(client, {
+      owner: { name: 'Dr. Daniel Hayes', email: 'clinic@demo.com' },
+      business: {
+        name: 'Bosphorus Family Clinic',
+        slug: 'bosphorus-clinic',
+        category: 'clinic',
+        address: 'Acibadem Mah. Tekin Sk. No: 24, Uskudar, Istanbul',
+        phone: '+902165550121',
+        bio: 'Family medicine and preventive care on the Anatolian side. Check-ups, vaccinations and same-week appointments.',
+        lat: 41.0071,
+        lng: 29.0494,
+        accent: '#2563eb',
+      },
+      staff: [
+        ['Dr. Daniel Hayes', 'General Practitioner & Owner'],
+        ['Dr. Priya Shah', 'Family Physician'],
+      ],
+      services: [
+        { title: 'General Check-up', duration: 30, price: 500 },
+        { title: 'Vaccination', duration: 30, price: 250 },
+        { title: 'Health Screening Package', duration: 60, price: 1200 },
+      ],
+      hours: openDays('09:00', '17:00', '12:00', '13:00'),
+    });
+
     // Days off: the whole barbershop is closed on a holiday, and one barber is on leave.
     await client.query(
       'INSERT INTO blocked_dates (business_id, staff_id, blocked_date, reason) VALUES ($1,NULL,$2,$3), ($1,$4,$5,$6)',
@@ -209,6 +290,7 @@ async function seed() {
     await client.query('COMMIT');
     console.log('Seed complete.');
     console.log(`  barber@demo.com / ${DEMO_PASSWORD}     -> /book/classic-cuts`);
+    console.log('  tailor@demo.com, beauty@demo.com, clinic@demo.com use the same password.');
     console.log(`  dietitian@demo.com / ${DEMO_PASSWORD}  -> /book/balance-nutrition`);
   } catch (err) {
     await client.query('ROLLBACK');

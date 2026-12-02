@@ -5,9 +5,26 @@ const blockedDateService = require('../services/blockedDateService');
 const appointmentService = require('../services/businessAppointmentService');
 const customerService = require('../services/customerService');
 const dashboardService = require('../services/dashboardService');
+const profileService = require('../services/profileService');
 const { idParam } = require('../utils/validators');
 
 // businessId always comes from the verified JWT (req.user), never from the client.
+
+async function getProfile(req, res) {
+  res.json({ business: await profileService.getProfile(req.user.businessId) });
+}
+
+async function updateProfile(req, res) {
+  res.json({ business: await profileService.updateProfile(req.user.businessId, req.body || {}) });
+}
+
+async function uploadCover(req, res) {
+  res.json({ business: await profileService.setCover(req.user.businessId, req.file) });
+}
+
+async function removeCover(req, res) {
+  res.json({ business: await profileService.removeCover(req.user.businessId) });
+}
 
 async function listServices(req, res) {
   res.json({ services: await serviceService.list(req.user.businessId) });
@@ -95,6 +112,7 @@ async function getCustomerAppointments(req, res) {
 }
 
 module.exports = {
+  getProfile, updateProfile, uploadCover, removeCover,
   getDashboard, listAppointments, createAppointment, updateAppointmentStatus, updateAppointmentNotes,
   listCustomers, getCustomerAppointments,
   listServices, createService, updateService, deleteService,

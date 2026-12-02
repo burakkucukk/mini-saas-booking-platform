@@ -3,15 +3,12 @@ import { useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Briefcase,
-  CalendarCheck,
   CalendarPlus,
   CalendarX,
   Check,
   CheckCircle2,
   ChevronRight,
   Clock,
-  MapPin,
-  Phone,
   Sparkles,
   Store,
 } from 'lucide-react';
@@ -19,6 +16,7 @@ import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Avatar, Button, Card, EmptyState, Input, Skeleton } from '../../components/ui';
 import { formatDuration, formatPrice } from '../../utils/format';
+import BookingHero from '../../components/booking/BookingHero';
 import { PHONE_ERROR, formatMobile, normalizeMobile } from '../../utils/phone';
 import { downloadIcs } from '../../utils/ics';
 
@@ -38,7 +36,6 @@ const formatTime = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number);
   return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 };
-const categoryLabel = (c) => (c && c !== 'other' ? c.charAt(0).toUpperCase() + c.slice(1).replace(/_/g, ' ') : null);
 
 const focusRing = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2';
 
@@ -414,41 +411,8 @@ export default function BookingPage() {
   const business = profile?.business;
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      <header className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white">
-        <div aria-hidden="true" className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-        <div className="relative mx-auto max-w-xl px-4 pb-7 pt-6">
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-              <CalendarCheck size={22} />
-            </span>
-            <div className="min-w-0">
-              {business ? (
-                <>
-                  {categoryLabel(business.category) && <p className="text-xs font-semibold uppercase tracking-wider text-indigo-100">{categoryLabel(business.category)}</p>}
-                  <h1 className="truncate text-xl font-bold tracking-tight">{business.name}</h1>
-                </>
-              ) : (
-                <div className="h-6 w-48 animate-pulse rounded-lg bg-white/25" />
-              )}
-            </div>
-          </div>
-          {business && (business.address || business.phone) && (
-            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-indigo-100">
-              {business.address && (
-                <li className="flex items-center gap-1.5">
-                  <MapPin size={14} /> {business.address}
-                </li>
-              )}
-              {business.phone && (
-                <li className="flex items-center gap-1.5">
-                  <Phone size={14} /> {formatMobile(business.phone)}
-                </li>
-              )}
-            </ul>
-          )}
-        </div>
-      </header>
+    <main className="accent-scope min-h-screen bg-slate-50" style={{ '--accent': business?.accentColor || '#4f46e5' }}>
+      <BookingHero business={business} />
 
       <div className="mx-auto max-w-xl px-4 pb-32 pt-6">
         {!confirmed && <ProgressBar step={step} />}

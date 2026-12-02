@@ -11,6 +11,8 @@ import StaffPage from './pages/staff/StaffPage';
 import WorkingHoursPage from './pages/schedule/WorkingHoursPage';
 import AppointmentsPage from './pages/calendar/AppointmentsPage';
 import CustomersPage from './pages/customers/CustomersPage';
+import SettingsPage from './pages/settings/SettingsPage';
+import ExplorePage from './pages/discover/ExplorePage';
 import BookingPage from './pages/booking/BookingPage';
 
 export default function App() {
@@ -32,12 +34,13 @@ export default function App() {
                 <Route path="services" element={<ServicesPage />} />
                 <Route path="staff" element={<StaffPage />} />
                 <Route path="working-hours" element={<WorkingHoursPage />} />
+                <Route path="settings" element={<SettingsPage />} />
               </Route>
             </Route>
 
             <Route path="/book/:slug" element={<BookingPage />} />
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<ExplorePage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AuthProvider>
       </ToastProvider>

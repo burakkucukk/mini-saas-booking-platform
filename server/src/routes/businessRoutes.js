@@ -1,9 +1,15 @@
 const router = require('express').Router();
 const { authenticate, requireRole } = require('../middleware/auth');
+const { uploadCover } = require('../middleware/upload');
 const controller = require('../controllers/businessController');
 
 // Every /api/business/* route is owner-only.
 router.use(authenticate, requireRole('owner'));
+
+router.get('/profile', controller.getProfile);
+router.put('/profile', controller.updateProfile);
+router.post('/profile/cover', uploadCover, controller.uploadCover);
+router.delete('/profile/cover', controller.removeCover);
 
 router.get('/schedule', controller.getSchedule);
 router.put('/schedule', controller.updateSchedule);

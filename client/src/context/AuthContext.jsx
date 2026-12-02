@@ -33,6 +33,16 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => persist((await api.post('/auth/login', { email, password })).data), [persist]);
   const register = useCallback(async (payload) => persist((await api.post('/auth/register', payload)).data), [persist]);
 
+  /** Keeps the cached business (sidebar name, booking link) in sync after a profile edit. */
+  const updateBusiness = useCallback((patch) => {
+    setSession((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, business: { ...prev.business, ...patch } };
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ user: next.user, business: next.business }));
+      return next;
+    });
+  }, []);
+
   // The API client fires this when a protected call returns 401.
   useEffect(() => {
     const onExpired = (e) => {
@@ -44,8 +54,8 @@ export function AuthProvider({ children }) {
   }, [logout, toast]);
 
   const value = useMemo(
-    () => ({ user: session?.user ?? null, business: session?.business ?? null, isAuthenticated: Boolean(session), login, register, logout }),
-    [session, login, register, logout]
+    () => ({ user: session?.user ?? null, business: session?.business ?? null, isAuthenticated: Boolean(session), login, register, logout, updateBusiness }),
+    [session, login, register, logout, updateBusiness]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

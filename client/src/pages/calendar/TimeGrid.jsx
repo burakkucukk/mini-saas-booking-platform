@@ -4,7 +4,7 @@ import { formatClock, nowMinutes, toMin } from '../../utils/dates';
 
 const PX_PER_MIN = 1; // 60 px per hour
 const MIN_BLOCK_HEIGHT = 26;
-const GUTTER = 56;
+const GUTTER = 72;
 
 /** Side-by-side lanes for overlapping appointments within one column. */
 function layoutColumn(appointments) {
@@ -119,7 +119,7 @@ export default function TimeGrid({ columns, colors, minColWidth, onSelect, defau
         <div className="grid" style={template}>
           <div className="sticky left-0 z-10 bg-white" style={{ height: bodyHeight }}>
             {hours.map((h, i) => (
-              <div key={h} className="pr-2 text-right text-[11px] font-medium text-slate-400" style={{ height: 60 * PX_PER_MIN, transform: i === 0 ? undefined : 'translateY(-7px)' }}>
+              <div key={h} className="whitespace-nowrap pr-2 text-right text-[11px] font-medium text-slate-400" style={{ height: 60 * PX_PER_MIN, transform: i === 0 ? undefined : 'translateY(-7px)' }}>
                 {i === 0 ? '' : formatClock(`${h}:00`)}
               </div>
             ))}

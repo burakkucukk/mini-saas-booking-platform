@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const env = require('./config/env');
@@ -20,6 +21,8 @@ app.get('/api/health', async (req, res, next) => {
     next(err);
   }
 });
+
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), { index: false, maxAge: '1h' }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/business', businessRoutes);

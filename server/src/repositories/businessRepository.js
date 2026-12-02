@@ -2,7 +2,7 @@ const { query } = require('../config/db');
 
 const run = (db, text, params) => (db ? db.query(text, params) : query(text, params));
 
-const PROFILE_COLUMNS = 'id, name, slug, category, address, phone, bio, cover_image_url, latitude, longitude';
+const PROFILE_COLUMNS = 'id, name, slug, category, address, phone, bio, cover_image_url, latitude, longitude, accent_color';
 
 const toProfile = (r) => ({
   id: r.id,
@@ -15,6 +15,7 @@ const toProfile = (r) => ({
   coverImageUrl: r.cover_image_url,
   latitude: r.latitude,
   longitude: r.longitude,
+  accentColor: r.accent_color,
 });
 
 async function create(db, { name, slug, ownerId }) {
@@ -53,4 +54,40 @@ async function findSlugsLike(db, base) {
   return rows.map((r) => r.slug);
 }
 
-module.exports = { create, findByOwnerId, findBySlug, findById, lockForBooking, findSlugsLike };
+/** Owner profile update, scoped by business id. */
+async function updateProfile(businessId, d) {
+  const { rows } = await query(
+    `UPDATE businesses
+     SET name = $2, category = $3, address = $4, phone = $5, bio = $6, latitude = $7, longitude = $8, accent_color = $9
+     WHERE id = $1 RETURNING ${PROFILE_COLUMNS}`,
+    [businessId, d.name, d.category, d.address, d.phone, d.bio, d.latitude, d.longitude, d.accentColor]
+  );
+  return rows[0] ? toProfile(rows[0]) : null;
+}
+
+async function setCoverImage(businessId, url) {
+  await query('UPDATE businesses SET cover_image_url = $2 WHERE id = $1', [businessId, url]);
+}
+
+/** Public explore list with rating / service aggregates (subqueries avoid join fan-out). */
+async function listForExplore() {
+  const { rows } = await query(
+    `SELECT b.id, b.name, b.slug, b.category, b.address, b.phone, b.bio, b.cover_image_url, b.latitude, b.longitude, b.accent_color,
+            (SELECT ROUND(AVG(rating)::numeric, 1) FROM reviews WHERE business_id = b.id) AS avg_rating,
+            (SELECT COUNT(*) FROM reviews WHERE business_id = b.id)::int AS review_count,
+            (SELECT COUNT(*) FROM services WHERE business_id = b.id)::int AS service_count,
+            (SELECT MIN(price) FROM services WHERE business_id = b.id) AS starting_price,
+            COALESCE((SELECT array_agg(title) FROM services WHERE business_id = b.id), '{}') AS service_titles
+     FROM businesses b`
+  );
+  return rows.map((r) => ({
+    ...toProfile(r),
+    avgRating: r.avg_rating === null ? null : Number(r.avg_rating),
+    reviewCount: r.review_count,
+    serviceCount: r.service_count,
+    startingPrice: r.starting_price === null ? null : Number(r.starting_price),
+    serviceTitles: r.service_titles,
+  }));
+}
+
+module.exports = { updateProfile, setCoverImage, listForExplore, create, findByOwnerId, findBySlug, findById, lockForBooking, findSlugsLike };
