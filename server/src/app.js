@@ -2,11 +2,13 @@ const express = require('express');
 const cors = require('cors');
 const env = require('./config/env');
 const { query } = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
+const businessRoutes = require('./routes/businessRoutes');
 
 const app = express();
 
 app.use(cors({ origin: env.clientOrigin }));
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 // Health check (also verifies the database connection).
 app.get('/api/health', async (req, res, next) => {
@@ -18,21 +20,27 @@ app.get('/api/health', async (req, res, next) => {
   }
 });
 
+app.use('/api/auth', authRoutes);
+app.use('/api/business', businessRoutes);
+
 app.use('/api', (req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found.' } });
 });
 
-// Central error handler.
+// Central error handler. Express 5 forwards rejected async handlers here automatically.
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON.' } });
+  }
   const status = err.status || 500;
   if (status >= 500) console.error(err);
-  res.status(status).json({
-    error: {
-      code: err.code || 'INTERNAL_ERROR',
-      message: status >= 500 ? 'Something went wrong on our side.' : err.message,
-    },
-  });
+  const body = {
+    code: err.code || 'INTERNAL_ERROR',
+    message: status >= 500 ? 'Something went wrong on our side.' : err.message,
+  };
+  if (err.details) body.details = err.details;
+  res.status(status).json({ error: body });
 });
 
 module.exports = app;

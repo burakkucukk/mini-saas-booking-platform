@@ -1,47 +1,40 @@
-import { useEffect, useState } from 'react';
-import { CalendarCheck, Database, Loader2, XCircle } from 'lucide-react';
-import api from './api/client';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ToastProvider } from './context/ToastContext';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import DashboardLayout from './components/layout/DashboardLayout';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
+import DashboardPage from './pages/dashboard/DashboardPage';
+import ServicesPage from './pages/services/ServicesPage';
+import WorkingHoursPage from './pages/schedule/WorkingHoursPage';
+import BookingPage from './pages/booking/BookingPage';
 
-// Phase 1 placeholder: verifies the client -> API -> database chain works.
 export default function App() {
-  const [state, setState] = useState({ status: 'loading' });
-
-  useEffect(() => {
-    api
-      .get('/health')
-      .then(({ data }) => setState({ status: 'ok', data }))
-      .catch(() => setState({ status: 'error' }));
-  }, []);
-
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-soft">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white">
-          <CalendarCheck size={26} />
-        </div>
-        <h1 className="text-2xl font-bold">Mini-SaaS</h1>
-        <p className="mt-1 text-sm text-slate-500">Appointment & Customer Management Platform</p>
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            <Route element={<ProtectedRoute guestOnly />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+            </Route>
 
-        <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-slate-50 px-4 py-3 text-sm">
-          {state.status === 'loading' && (
-            <>
-              <Loader2 size={16} className="animate-spin text-slate-400" /> Checking API connection...
-            </>
-          )}
-          {state.status === 'ok' && (
-            <>
-              <Database size={16} className="text-emerald-600" />
-              <span className="font-medium text-emerald-700">API and database connected</span>
-            </>
-          )}
-          {state.status === 'error' && (
-            <>
-              <XCircle size={16} className="text-rose-600" />
-              <span className="font-medium text-rose-700">Cannot reach the API</span>
-            </>
-          )}
-        </div>
-      </div>
-    </main>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<DashboardLayout />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="services" element={<ServicesPage />} />
+                <Route path="working-hours" element={<WorkingHoursPage />} />
+              </Route>
+            </Route>
+
+            <Route path="/book/:slug" element={<BookingPage />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
   );
 }

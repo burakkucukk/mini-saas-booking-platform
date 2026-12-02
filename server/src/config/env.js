@@ -21,4 +21,8 @@ const env = {
   bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
 };
 
+if (!env.jwt.secret) {
+  throw new Error('JWT_SECRET is not set. Copy .env.example to .env and set it.');
+}
+
 module.exports = env;
