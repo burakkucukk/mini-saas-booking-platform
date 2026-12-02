@@ -8,6 +8,7 @@ const { loadStaffDay, earliestStart, requireActiveStaff } = require('./publicBoo
 const businessRepo = require('../repositories/businessRepository');
 const workingHoursRepo = require('../repositories/workingHoursRepository');
 const appointmentRepo = require('../repositories/appointmentRepository');
+const notificationService = require('./notificationService');
 
 const withPolicy = (appointment, now = new Date()) => {
   const modifiable = canModifyAppointment(appointment, now);
@@ -49,6 +50,7 @@ async function cancel(customerId, id) {
     assertModifiable(locked, 'CANCELLATION_WINDOW_PASSED', 'cancelled');
     await appointmentRepo.setStatusForCustomer(client, customerId, id, 'cancelled');
   });
+  await notificationService.notifyCustomerCancelled(id);
   return { appointment: withPolicy(await requireOwned(customerId, id)) };
 }
 
@@ -111,6 +113,7 @@ async function reschedule(customerId, id, input) {
     await appointmentRepo.reschedule(client, customerId, id, { staffId: assigned, startAt, endAt });
   });
 
+  await notificationService.notifyCustomerRescheduled(id);
   const appointment = await requireOwned(customerId, id);
   return { appointment: withPolicy(appointment), newTime: toHHMM(startMin) };
 }

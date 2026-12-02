@@ -10,6 +10,7 @@ const staffRepo = require('../repositories/staffRepository');
 const blockedDateRepo = require('../repositories/blockedDateRepository');
 const workingHoursRepo = require('../repositories/workingHoursRepository');
 const appointmentRepo = require('../repositories/appointmentRepository');
+const notificationService = require('./notificationService');
 
 const MS_PER_MIN = 60000;
 
@@ -190,7 +191,9 @@ async function bookForBusiness(business, input, customerId = null) {
 
 /** Public booking: the business is resolved from the URL slug. */
 async function createAppointment(slug, input, customerId = null) {
-  return bookForBusiness(await requireBusiness(slug), input, customerId);
+  const result = await bookForBusiness(await requireBusiness(slug), input, customerId);
+  await notificationService.notifyBookingCreated(result.appointment.id);
+  return result;
 }
 
 module.exports = { getProfile, getSlots, createAppointment, bookForBusiness, loadStaffDay, earliestStart, requireActiveStaff };

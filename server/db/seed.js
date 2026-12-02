@@ -341,6 +341,25 @@ async function seed() {
 
     await client.query('INSERT INTO favorites (user_id, business_id) VALUES ($1,$2), ($1,$3)', [deniz.id, barber.businessId, beauty.businessId]);
 
+    // ---- Notifications: a few realistic ones (some unread) so the bell badge shows on first launch ----
+    const userIdOf = async (email) => (await client.query('SELECT id FROM users WHERE email = $1', [email])).rows[0].id;
+    const minsAgo = (m) => new Date(Date.now() - m * 60000);
+    const notifications = [
+      [await userIdOf('barber@demo.com'), 'booking_created', 'New booking', "New booking: Deniz Kaya booked Men's Haircut for tomorrow at 11:00", '/dashboard/appointments', false, minsAgo(12)],
+      [await userIdOf('barber@demo.com'), 'review_received', 'New review', 'New 5★ verified review from Deniz K.', '/dashboard/reviews', false, minsAgo(95)],
+      [await userIdOf('barber@demo.com'), 'booking_cancelled', 'Booking cancelled', 'Tom Becker cancelled their Hot Towel Shave booking', '/dashboard/appointments', false, minsAgo(60 * 7)],
+      [await userIdOf('barber@demo.com'), 'booking_rescheduled', 'Booking rescheduled', "Priya Shah rescheduled Men's Haircut to Fri at 14:30", '/dashboard/appointments', true, minsAgo(60 * 30)],
+      [deniz.id, 'booking_created', 'Booking confirmed', 'Booking confirmed at Classic Cuts Barbershop: Haircut tomorrow at 11:00', '/my-appointments', false, minsAgo(14)],
+      [deniz.id, 'review_replied', 'Review reply', 'Classic Cuts Barbershop replied to your review', '/book/classic-cuts', false, minsAgo(60 * 3)],
+      [deniz.id, 'booking_status_changed', 'Visit completed', 'Your visit at Balance Nutrition Clinic is complete — leave a verified review!', '/my-appointments', true, minsAgo(60 * 26)],
+    ];
+    for (const [userId, type, title, message, link, isRead, createdAt] of notifications) {
+      await client.query(
+        'INSERT INTO notifications (user_id, type, title, message, link, is_read, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+        [userId, type, title, message, link, isRead, createdAt]
+      );
+    }
+
     // ---- Financial records for the barber shop: last 6 months ----
     const now = new Date();
     for (let m = 5; m >= 0; m--) {

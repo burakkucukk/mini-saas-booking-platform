@@ -3,6 +3,7 @@ const { Validator } = require('../utils/validators');
 const appointmentRepo = require('../repositories/appointmentRepository');
 const businessRepo = require('../repositories/businessRepository');
 const reviewRepo = require('../repositories/reviewRepository');
+const notificationService = require('./notificationService');
 
 const UNIQUE_VIOLATION = '23505';
 const MAX_COMMENT = 1000;
@@ -36,6 +37,7 @@ async function create(customerId, input) {
 
   try {
     const id = await reviewRepo.insert({ businessId: appointment.businessId, appointmentId, customerId, rating, comment: comment || null });
+    await notificationService.notifyReviewReceived(id);
     return { review: await reviewRepo.findForBusiness(appointment.businessId, id) };
   } catch (err) {
     if (err.code === UNIQUE_VIOLATION) throw alreadyReviewed();
@@ -72,6 +74,7 @@ async function reply(businessId, rawId, input) {
   v.throwIfInvalid();
 
   if (!(await reviewRepo.setReply(businessId, id, text))) throw AppError.notFound('Review not found.');
+  await notificationService.notifyReviewReplied(id);
   const { customerName, ...review } = await reviewRepo.findForBusiness(businessId, id);
   return { review: { ...review, customerName: displayName(customerName) } };
 }

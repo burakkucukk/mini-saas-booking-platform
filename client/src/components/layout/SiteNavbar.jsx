@@ -3,6 +3,7 @@ import { CalendarCheck, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { UserAvatar } from '../ui';
+import NotificationBell from '../notifications/NotificationBell';
 
 /** Public top bar (Explore + booking page). Adapts to guest / customer / business owner. */
 export default function SiteNavbar() {
@@ -25,6 +26,7 @@ export default function SiteNavbar() {
         </Link>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {user && <NotificationBell />}
           {isOwner && (
             <Link to="/dashboard" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
               Go to Dashboard

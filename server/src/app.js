@@ -6,6 +6,7 @@ const { query } = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const businessRoutes = require('./routes/businessRoutes');
 const customerRoutes = require('./routes/customerRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 const publicRoutes = require('./routes/publicRoutes');
 
 const app = express();
@@ -28,6 +29,7 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), { inde
 app.use('/api/auth', authRoutes);
 app.use('/api/business', businessRoutes);
 app.use('/api/customer', customerRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/public', publicRoutes);
 
 app.use('/api', (req, res) => {

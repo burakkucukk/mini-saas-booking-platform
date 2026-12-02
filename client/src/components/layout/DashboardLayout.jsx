@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { CalendarCheck, CalendarDays, Clock, Contact, LayoutDashboard, LogOut, Menu, Briefcase, Settings, Star, Users, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import BookingLink from './BookingLink';
+import NotificationBell from '../notifications/NotificationBell';
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -94,7 +95,7 @@ export default function DashboardLayout() {
           <Menu size={22} />
         </button>
         <p className="truncate text-sm font-semibold text-slate-900">{business.name}</p>
-        <span className="w-9" />
+        <NotificationBell />
       </header>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
@@ -107,6 +108,11 @@ export default function DashboardLayout() {
           </div>
         </div>
       )}
+
+      {/* Desktop top bar */}
+      <div className="sticky top-0 z-30 hidden h-14 items-center justify-end border-b border-slate-200/70 bg-slate-50/85 px-8 backdrop-blur lg:ml-64 lg:flex">
+        <NotificationBell />
+      </div>
 
       <main className="lg:pl-64">
         <div key={location.pathname} className={`mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${wide ? 'max-w-7xl' : 'max-w-5xl'}`}>

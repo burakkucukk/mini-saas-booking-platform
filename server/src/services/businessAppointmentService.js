@@ -5,6 +5,7 @@ const { APP_TIME_ZONE, parseDate, zonedToUtc } = require('../utils/time');
 const businessRepo = require('../repositories/businessRepository');
 const appointmentRepo = require('../repositories/appointmentRepository');
 const { bookForBusiness } = require('./publicBookingService');
+const notificationService = require('./notificationService');
 
 const STATUSES = ['confirmed', 'completed', 'cancelled', 'no_show'];
 const MAX_RANGE_DAYS = 93;
@@ -62,6 +63,7 @@ async function createWalkIn(businessId, input) {
   const business = await businessRepo.findById(businessId);
   if (!business) throw AppError.notFound('Business not found.');
   const { appointment } = await bookForBusiness(business, input);
+  await notificationService.notifyBookingCreated(appointment.id, { walkIn: true });
   return { appointment: await appointmentRepo.findDetailed(null, businessId, appointment.id) };
 }
 
@@ -74,7 +76,7 @@ async function updateStatus(businessId, id, status) {
     throw AppError.badRequest('Please fix the highlighted fields.', { status: `Status must be one of: ${STATUSES.join(', ')}.` });
   }
 
-  await withTransaction(async (client) => {
+  const previousStatus = await withTransaction(async (client) => {
     await businessRepo.lockForBooking(client, businessId);
     const current = await appointmentRepo.lockById(client, businessId, id);
     if (!current) throw AppError.notFound('Appointment not found.');
@@ -83,7 +85,10 @@ async function updateStatus(businessId, id, status) {
       if (conflict) throw AppError.conflict('This time slot is now taken, so the appointment cannot be restored.', 'SLOT_TAKEN');
     }
     await appointmentRepo.updateStatus(client, businessId, id, status);
+    return current.status;
   });
+  // Only a real change notifies the customer (re-sending the same status is a no-op).
+  if (previousStatus !== status) await notificationService.notifyStatusChanged(id, status);
   return { appointment: await appointmentRepo.findDetailed(null, businessId, id) };
 }
 
