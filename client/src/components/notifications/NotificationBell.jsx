@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Bell, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, CheckCheck, MessageCircle, Star, X } from 'lucide-react';
 import api from '../../api/client';
 import { timeAgo } from '../../utils/dates';
+import formatNotification from '../../i18n/formatNotification';
 import { Skeleton } from '../ui';
 
 const POLL_MS = 30000;
@@ -21,8 +22,9 @@ const FALLBACK_STYLE = { icon: Bell, tone: 'bg-slate-100 text-slate-500' };
 const badgeText = (n) => (n > 9 ? '9+' : String(n));
 
 function NotificationRow({ item, onOpen, onDelete }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation(); // re-renders on language change
   const { icon: Icon, tone } = TYPE_STYLES[item.type] || FALLBACK_STYLE;
+  const { title, message } = formatNotification(item, t, i18n.language);
   return (
     <li className={`group relative ${item.isRead ? '' : 'bg-indigo-50/40'}`}>
       <button
@@ -34,10 +36,10 @@ function NotificationRow({ item, onOpen, onDelete }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
-            <span className={`truncate text-sm ${item.isRead ? 'font-medium text-slate-700' : 'font-semibold text-slate-900'}`}>{item.title}</span>
+            <span className={`truncate text-sm ${item.isRead ? 'font-medium text-slate-700' : 'font-semibold text-slate-900'}`}>{title}</span>
             {!item.isRead && <span className="h-2 w-2 shrink-0 rounded-full bg-indigo-500" aria-label={t('notifications.unread')} />}
           </span>
-          <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-slate-500">{item.message}</span>
+          <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-slate-500">{message}</span>
           <span className="mt-1 block text-xs text-slate-400">{timeAgo(item.createdAt)}</span>
         </span>
       </button>

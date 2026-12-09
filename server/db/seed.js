@@ -425,13 +425,19 @@ async function seed() {
 
     // ---- Notifications: a few realistic ones (some unread) so the bell badge shows on first launch ----
     const userIdOf = async (email) => (await client.query('SELECT id FROM users WHERE email = $1', [email])).rows[0].id;
+    // Same wording as notificationService.formatWhen ("Fri, Dec 12 at 14:30") so the client can localise it.
+    const whenAt = (daysAhead, hhmm) => {
+      const d = new Date(Date.now() + daysAhead * 86400000);
+      const day = d.toLocaleDateString('en-US', { timeZone: 'Europe/Istanbul', weekday: 'short', month: 'short', day: 'numeric' });
+      return `${day} at ${hhmm}`;
+    };
     const minsAgo = (m) => new Date(Date.now() - m * 60000);
     const notifications = [
-      [await userIdOf('barber@demo.com'), 'booking_created', 'New booking', "New booking: Deniz Kaya booked Men's Haircut for tomorrow at 11:00", '/dashboard/appointments', false, minsAgo(12)],
+      [await userIdOf('barber@demo.com'), 'booking_created', 'New booking', `New booking: Deniz Kaya booked Men's Haircut for ${whenAt(1, '11:00')}`, '/dashboard/appointments', false, minsAgo(12)],
       [await userIdOf('barber@demo.com'), 'review_received', 'New review', 'New 5★ verified review from Deniz K.', '/dashboard/reviews', false, minsAgo(95)],
-      [await userIdOf('barber@demo.com'), 'booking_cancelled', 'Booking cancelled', 'Tom Becker cancelled their Hot Towel Shave booking', '/dashboard/appointments', false, minsAgo(60 * 7)],
-      [await userIdOf('barber@demo.com'), 'booking_rescheduled', 'Booking rescheduled', "Priya Shah rescheduled Men's Haircut to Fri at 14:30", '/dashboard/appointments', true, minsAgo(60 * 30)],
-      [deniz.id, 'booking_created', 'Booking confirmed', 'Booking confirmed at Classic Cuts Barbershop: Haircut tomorrow at 11:00', '/my-appointments', false, minsAgo(14)],
+      [await userIdOf('barber@demo.com'), 'booking_cancelled', 'Booking cancelled', `Tom Becker cancelled their Hot Towel Shave booking (${whenAt(2, '16:00')})`, '/dashboard/appointments', false, minsAgo(60 * 7)],
+      [await userIdOf('barber@demo.com'), 'booking_rescheduled', 'Booking rescheduled', `Priya Shah rescheduled Men's Haircut to ${whenAt(3, '14:30')}`, '/dashboard/appointments', true, minsAgo(60 * 30)],
+      [deniz.id, 'booking_created', 'Booking confirmed', `Booking confirmed at Classic Cuts Barbershop: Haircut on ${whenAt(1, '11:00')}`, '/my-appointments', false, minsAgo(14)],
       [deniz.id, 'review_replied', 'Review reply', 'Classic Cuts Barbershop replied to your review', '/book/classic-cuts', false, minsAgo(60 * 3)],
       [deniz.id, 'booking_status_changed', 'Visit completed', 'Your visit at Balance Nutrition Clinic is complete — leave a verified review!', '/my-appointments', true, minsAgo(60 * 26)],
     ];

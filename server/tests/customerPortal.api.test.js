@@ -72,6 +72,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // Owner-side notifications (e.g. "E2E Guest booked ...") are not tied to the test users, so match by wording.
+  await pool.query(
+    "DELETE FROM notifications WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'e2e-%@test.local') OR message LIKE '%E2E Customer%' OR message LIKE '%E2E Guest%' OR message LIKE '%E2E %.%'"
+  );
   await pool.query("DELETE FROM appointments WHERE client_name = 'E2E Guest' OR customer_id IN (SELECT id FROM users WHERE email LIKE 'e2e-%@test.local')");
   await pool.query("DELETE FROM users WHERE email LIKE 'e2e-%@test.local'");
   await new Promise((resolve) => server.close(resolve));

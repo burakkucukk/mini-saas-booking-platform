@@ -150,7 +150,19 @@
     "unread": "Okunmamış",
     "delete": "Bildirimi sil",
     "caughtUp": "Her şey güncel!",
-    "caughtUpHint": "Yeni hareketler burada görünecek."
+    "caughtUpHint": "Yeni hareketler burada görünecek.",
+    "content": {
+      "newBooking": { "title": "Yeni randevu", "message": "Yeni randevu: {{client}}, {{when}} için {{service}} hizmetini ayırttı" },
+      "walkIn": { "title": "Yüz yüze randevu eklendi", "message": "Yüz yüze: {{client}} için {{when}} tarihine {{service}} randevusu eklendi" },
+      "bookingConfirmed": { "title": "Randevu onaylandı", "message": "{{business}} randevunuz onaylandı: {{service}}, {{when}}" },
+      "customerCancelled": { "title": "Randevu iptal edildi", "message": "{{client}}, {{service}} randevusunu iptal etti ({{when}})" },
+      "customerRescheduled": { "title": "Randevu ertelendi", "message": "{{client}}, {{service}} randevusunu {{when}} tarihine aldı" },
+      "visitCompleted": { "title": "Ziyaret tamamlandı", "message": "{{business}} ziyaretiniz tamamlandı — doğrulanmış bir yorum bırakın!" },
+      "appointmentCancelled": { "title": "Randevu iptal edildi", "message": "{{business}} randevunuz iptal edildi" },
+      "appointmentRestored": { "title": "Randevu geri alındı", "message": "{{business}} randevunuz geri alındı" },
+      "newReview": { "title": "Yeni yorum", "message": "{{customer}} tarafından yeni {{rating}}★ doğrulanmış yorum" },
+      "reviewReply": { "title": "Yorum yanıtı", "message": "{{business}} yorumunuza yanıt verdi" }
+    }
   },
   "auth": {
     "signIn": "Giriş yap",

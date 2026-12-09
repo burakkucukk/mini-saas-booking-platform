@@ -150,7 +150,19 @@
     "unread": "Unread",
     "delete": "Delete notification",
     "caughtUp": "You're all caught up!",
-    "caughtUpHint": "New activity will show up here."
+    "caughtUpHint": "New activity will show up here.",
+    "content": {
+      "newBooking": { "title": "New booking", "message": "New booking: {{client}} booked {{service}} for {{when}}" },
+      "walkIn": { "title": "Walk-in booking added", "message": "Walk-in: {{client}} was booked for {{service}} on {{when}}" },
+      "bookingConfirmed": { "title": "Booking confirmed", "message": "Booking confirmed at {{business}}: {{service}} on {{when}}" },
+      "customerCancelled": { "title": "Booking cancelled", "message": "{{client}} cancelled their {{service}} booking ({{when}})" },
+      "customerRescheduled": { "title": "Booking rescheduled", "message": "{{client}} rescheduled {{service}} to {{when}}" },
+      "visitCompleted": { "title": "Visit completed", "message": "Your visit at {{business}} is complete — leave a verified review!" },
+      "appointmentCancelled": { "title": "Appointment cancelled", "message": "Your appointment at {{business}} was cancelled" },
+      "appointmentRestored": { "title": "Appointment restored", "message": "Your appointment at {{business}} was restored" },
+      "newReview": { "title": "New review", "message": "New {{rating}}★ verified review from {{customer}}" },
+      "reviewReply": { "title": "Review reply", "message": "{{business}} replied to your review" }
+    }
   },
   "auth": {
     "signIn": "Sign in",
