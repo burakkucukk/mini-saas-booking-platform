@@ -7,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { Button, Card, Input, PageHeader, Skeleton } from '../../components/ui';
 import LocationPicker from '../../components/map/LocationPicker';
 import { ACCENT_PRESETS, CATEGORIES } from '../../utils/categories';
-import CoverUpload from './CoverUpload';
+import PhotoGalleryManager from './PhotoGalleryManager';
 import ChangePasswordCard from '../../components/account/ChangePasswordCard';
 import PhonePreview from './PhonePreview';
 
@@ -51,7 +51,7 @@ export default function SettingsPage() {
   const { updateBusiness } = useAuth();
   const [saved, setSaved] = useState(null); // last persisted profile
   const [form, setForm] = useState(null);
-  const [coverUrl, setCoverUrl] = useState(null);
+  const [photos, setPhotos] = useState([]);
   const [services, setServices] = useState([]);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -62,7 +62,7 @@ export default function SettingsPage() {
       const [profile, svc] = await Promise.all([api.get('/business/profile'), api.get('/business/services')]);
       setSaved(toForm(profile.data.business));
       setForm(toForm(profile.data.business));
-      setCoverUrl(profile.data.business.coverImageUrl);
+      setPhotos(profile.data.business.photos || []);
       setServices(svc.data.services);
     } catch (err) {
       toast.error(parseError(err).message);
@@ -77,7 +77,7 @@ export default function SettingsPage() {
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
   const location = form && form.latitude != null && form.longitude != null ? { lat: Number(form.latitude), lng: Number(form.longitude) } : null;
 
-  const preview = useMemo(() => (form ? { ...form, coverImageUrl: coverUrl, name: form.name.trim() } : null), [form, coverUrl]);
+  const preview = useMemo(() => (form ? { ...form, photos, coverImageUrl: photos[0]?.imageUrl || null, name: form.name.trim() } : null), [form, photos]);
 
   const save = async (e) => {
     e.preventDefault();
@@ -99,14 +99,13 @@ export default function SettingsPage() {
     }
   };
 
-  const uploadCover = async (file) => {
+  /** Runs one gallery request and replaces the local photo list with the server's ordered result. */
+  const mutatePhotos = async (request, successKey) => {
     setUploading(true);
     try {
-      const body = new FormData();
-      body.append('cover', file);
-      const { data } = await api.post('/business/cover', body);
-      setCoverUrl(data.business.coverImageUrl);
-      toast.success(t('settings.coverUpdated'));
+      const { data } = await request();
+      setPhotos(data.business.photos || []);
+      toast.success(t(successKey));
     } catch (err) {
       toast.error(parseError(err).message);
     } finally {
@@ -114,18 +113,13 @@ export default function SettingsPage() {
     }
   };
 
-  const removeCover = async () => {
-    setUploading(true);
-    try {
-      await api.delete('/business/cover');
-      setCoverUrl(null);
-      toast.success(t('settings.coverRemoved'));
-    } catch (err) {
-      toast.error(parseError(err).message);
-    } finally {
-      setUploading(false);
-    }
+  const uploadPhotos = (files) => {
+    const body = new FormData();
+    files.forEach((f) => body.append('photos', f));
+    return mutatePhotos(() => api.post('/business/photos', body), 'settings.photosUploaded');
   };
+  const setCover = (id) => mutatePhotos(() => api.patch(`/business/photos/${id}/cover`), 'settings.coverUpdated');
+  const removePhoto = (id) => mutatePhotos(() => api.delete(`/business/photos/${id}`), 'settings.photoRemoved');
 
   return (
     <>
@@ -198,8 +192,7 @@ export default function SettingsPage() {
 
             <Section title={t('settings.brandingTitle')} description={t('settings.brandingDescription')}>
               <div>
-                <p className="mb-2 text-sm font-medium text-slate-700">{t('settings.coverPhoto')}</p>
-                <CoverUpload url={coverUrl} uploading={uploading} onUpload={uploadCover} onRemove={removeCover} onInvalid={(m) => toast.error(m)} />
+                <PhotoGalleryManager photos={photos} busy={uploading} onUpload={uploadPhotos} onSetCover={setCover} onRemove={removePhoto} onInvalid={(m) => toast.error(m)} />
               </div>
               <div>
                 <p className="mb-2 text-sm font-medium text-slate-700">{t('settings.brandColour')}</p>

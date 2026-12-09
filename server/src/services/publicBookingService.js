@@ -10,6 +10,7 @@ const staffRepo = require('../repositories/staffRepository');
 const blockedDateRepo = require('../repositories/blockedDateRepository');
 const workingHoursRepo = require('../repositories/workingHoursRepository');
 const appointmentRepo = require('../repositories/appointmentRepository');
+const photoRepo = require('../repositories/photoRepository');
 const notificationService = require('./notificationService');
 
 const MS_PER_MIN = 60000;
@@ -78,9 +79,9 @@ async function loadStaffDay(businessId, dateStr, date, { withBusy }) {
 async function getProfile(slug) {
   const business = await requireBusiness(slug);
   const { id } = business;
-  const [services, staff] = await Promise.all([serviceRepo.listByBusiness(id), staffRepo.listActive(id)]);
+  const [services, staff, photos] = await Promise.all([serviceRepo.listByBusiness(id), staffRepo.listActive(id), photoRepo.listByBusiness(id)]);
   return {
-    business,
+    business: { ...business, photos },
     services,
     staff: staff.map((s) => ({ id: s.id, name: s.name, title: s.title })),
   };

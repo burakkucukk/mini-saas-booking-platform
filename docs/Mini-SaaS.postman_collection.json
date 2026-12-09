@@ -1053,6 +1053,103 @@
           }
         },
         {
+          "name": "POST /business/photos — Upload gallery photos (1-6 files, max 3 MB each; 400 GALLERY_LIMIT_REACHED beyond 6)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/business/photos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "business",
+                "photos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photos",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH /business/photos/:id/cover — Set photo as cover",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/business/photos/1/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "business",
+                "photos",
+                "1",
+                "cover"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE /business/photos/:id — Remove gallery photo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/business/photos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "business",
+                "photos",
+                "1"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "GET /business/schedule — Working hours",
           "request": {
             "method": "GET",

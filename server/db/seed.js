@@ -29,9 +29,14 @@ async function insertBusiness(client, { owner, business, staff, services, hours,
   const b = await client.query(
     `INSERT INTO businesses (name, slug, owner_id, category, address, phone, bio, latitude, longitude, accent_color, plan, cover_image_url)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
-    [business.name, business.slug, u.rows[0].id, business.category, business.address, business.phone, business.bio, business.lat, business.lng, business.accent || '#4f46e5', plan, `/covers/${business.category}.jpg`]
+    [business.name, business.slug, u.rows[0].id, business.category, business.address, business.phone, business.bio, business.lat, business.lng, business.accent || '#4f46e5', plan, `/covers/${business.category}-1.jpg`]
   );
   const businessId = b.rows[0].id;
+
+  // Gallery: three local photos per demo business; sort_order 0 is the cover (mirrored in businesses.cover_image_url).
+  for (let i = 0; i < 3; i++) {
+    await client.query('INSERT INTO business_photos (business_id, image_url, sort_order) VALUES ($1,$2,$3)', [businessId, `/covers/${business.category}-${i + 1}.jpg`, i]);
+  }
 
   const staffIds = [];
   for (const [name, title] of staff) {

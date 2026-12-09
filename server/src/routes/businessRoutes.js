@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { authenticate, requireRole } = require('../middleware/auth');
-const { uploadCover } = require('../middleware/upload');
+const { uploadCover, uploadPhotos } = require('../middleware/upload');
 const { blockWritesWhenSuspended } = require('../middleware/businessStatus');
 const controller = require('../controllers/businessController');
 
@@ -11,6 +11,9 @@ router.get('/profile', controller.getProfile);
 router.put('/profile', controller.updateProfile);
 router.post('/cover', uploadCover, controller.uploadCover);
 router.delete('/cover', controller.removeCover);
+router.post('/photos', uploadPhotos, controller.addPhotos);
+router.patch('/photos/:id/cover', controller.setPhotoCover);
+router.delete('/photos/:id', controller.removePhoto);
 
 router.get('/schedule', controller.getSchedule);
 router.put('/schedule', controller.updateSchedule);

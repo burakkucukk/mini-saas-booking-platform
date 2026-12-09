@@ -1,7 +1,7 @@
 import { ArrowLeft, CalendarCheck, MapPin, Navigation, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import CoverImage from '../CoverImage';
+import BusinessGalleryCarousel from './BusinessGalleryCarousel';
 import FavoriteButton from '../FavoriteButton';
 import { categoryMeta } from '../../utils/categories';
 import { formatMobile } from '../../utils/phone';
@@ -17,20 +17,22 @@ export default function BookingHero({ business, preview = false }) {
   const accent = business?.accentColor || '#4f46e5';
   const meta = business ? categoryMeta(business.category) : null;
   const CategoryIcon = meta?.icon;
+  // Gallery photos when present; a legacy single cover (or the settings preview) becomes a one-photo gallery.
+  const photos = business?.photos?.length ? business.photos : business?.coverImageUrl ? [{ id: 'cover', imageUrl: business.coverImageUrl }] : [];
   const hasLocation = business && business.latitude != null && business.longitude != null;
 
   return (
     <header className="bg-white">
       <div className={preview ? 'relative' : 'mx-auto max-w-3xl px-4 pt-6'}>
        <div className="relative">
-        <div className={`relative overflow-hidden ${preview ? 'h-36' : 'h-52 rounded-2xl shadow-sm sm:h-64'}`} style={{ backgroundColor: accent }}>
-          <CoverImage
-            src={business?.coverImageUrl}
+        <div className={`relative overflow-hidden ${preview ? 'h-36' : 'h-60 rounded-2xl shadow-sm sm:h-80'}`} style={{ backgroundColor: accent }}>
+          <BusinessGalleryCarousel
+            photos={photos}
             alt={t('booking.coverAlt', { name: business?.name })}
-            className="h-full w-full object-cover"
+            preview={preview}
             fallback={
               <div
-                className="h-full w-full"
+                className="relative h-full w-full"
                 style={{ backgroundImage: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 55%, #1e1b4b))` }}
               >
                 <div aria-hidden="true" className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
@@ -38,7 +40,6 @@ export default function BookingHero({ business, preview = false }) {
               </div>
             }
           />
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-900/55 via-slate-900/10 to-slate-900/25" />
         </div>
 
         {!preview && (

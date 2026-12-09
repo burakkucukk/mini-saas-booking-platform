@@ -87,6 +87,7 @@ async function listForExplore() {
             (SELECT ROUND(AVG(rating)::numeric, 1) FROM reviews WHERE business_id = b.id) AS avg_rating,
             (SELECT COUNT(*) FROM reviews WHERE business_id = b.id)::int AS review_count,
             (SELECT COUNT(*) FROM services WHERE business_id = b.id)::int AS service_count,
+            (SELECT COUNT(*) FROM business_photos WHERE business_id = b.id)::int AS photo_count,
             (SELECT MIN(price) FROM services WHERE business_id = b.id) AS starting_price,
             COALESCE((SELECT array_agg(title) FROM services WHERE business_id = b.id), '{}') AS service_titles
      FROM businesses b
@@ -97,6 +98,7 @@ async function listForExplore() {
     avgRating: r.avg_rating === null ? null : Number(r.avg_rating),
     reviewCount: r.review_count,
     serviceCount: r.service_count,
+    photoCount: r.photo_count,
     startingPrice: r.starting_price === null ? null : Number(r.starting_price),
     serviceTitles: r.service_titles,
   }));

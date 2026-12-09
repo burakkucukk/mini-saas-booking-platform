@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Navigation, Star } from 'lucide-react';
+import { Camera, MapPin, Navigation, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import CoverImage from '../../components/CoverImage';
 import FavoriteButton from '../../components/FavoriteButton';
@@ -39,6 +39,15 @@ export default function BusinessCard({ business: b }) {
             <span className="text-emerald-600">{t('explore.newBadge')}</span>
           )}
         </span>
+        {b.photoCount > 1 && (
+          <span
+            title={t('explore.photoCount', { count: b.photoCount })}
+            aria-label={t('explore.photoCount', { count: b.photoCount })}
+            className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-slate-900/55 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white backdrop-blur"
+          >
+            <Camera size={11} /> {b.photoCount}
+          </span>
+        )}
       </Link>
 
       <FavoriteButton business={b} className="absolute right-3 top-14" />

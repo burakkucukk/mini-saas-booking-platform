@@ -4,7 +4,8 @@ const AppError = require('../utils/AppError');
 const { Validator } = require('../utils/validators');
 const businessRepo = require('../repositories/businessRepository');
 const { CATEGORIES } = require('./exploreService');
-const { UPLOADS_DIR } = require('../middleware/upload');
+const photoRepo = require('../repositories/photoRepository');
+const { UPLOADS_DIR, MAX_GALLERY_PHOTOS } = require('../middleware/upload');
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const LOCAL_COVER_RE = /^\/uploads\/covers\/[\w.-]+$/;
@@ -54,33 +55,65 @@ async function requireProfile(businessId) {
   return profile;
 }
 
-const getProfile = (businessId) => requireProfile(businessId);
+/** Profile plus its ordered gallery. */
+async function withPhotos(profile) {
+  return { ...profile, photos: await photoRepo.listByBusiness(profile.id) };
+}
+
+const getProfile = async (businessId) => withPhotos(await requireProfile(businessId));
 
 async function updateProfile(businessId, input) {
   const profile = await businessRepo.updateProfile(businessId, parseProfile(input));
   if (!profile) throw AppError.notFound('Business not found.');
-  return profile;
+  return withPhotos(profile);
 }
 
+/** Legacy single-cover upload: replaces the current cover photo of the gallery. */
 async function setCover(businessId, file) {
   if (!file) throw AppError.badRequest('Choose an image file to upload.', { cover: 'Image file is required.' });
   const url = `/uploads/covers/${file.filename}`;
   try {
-    const previous = await requireProfile(businessId);
-    await businessRepo.setCoverImage(businessId, url);
-    await removeLocalFile(previous.coverImageUrl);
+    await removeLocalFile(await photoRepo.replaceCover(businessId, url));
   } catch (err) {
     await removeLocalFile(url);
     throw err;
   }
-  return requireProfile(businessId);
+  return getProfile(businessId);
 }
 
 async function removeCover(businessId) {
-  const previous = await requireProfile(businessId);
-  await businessRepo.setCoverImage(businessId, null);
-  await removeLocalFile(previous.coverImageUrl);
-  return requireProfile(businessId);
+  await removeLocalFile(await photoRepo.replaceCover(businessId, null));
+  return getProfile(businessId);
 }
 
-module.exports = { getProfile, updateProfile, setCover, removeCover };
+/** Uploads 1..6 gallery photos; the files are deleted again when the 6-photo cap would be exceeded. */
+async function addPhotos(businessId, files) {
+  if (!files || files.length === 0) throw AppError.badRequest('Choose at least one image to upload.', { photos: 'Image file is required.' });
+  const urls = files.map((f) => `/uploads/covers/${f.filename}`);
+  let photos;
+  try {
+    photos = await photoRepo.addMany(businessId, urls, MAX_GALLERY_PHOTOS);
+  } catch (err) {
+    await Promise.all(urls.map(removeLocalFile));
+    throw err;
+  }
+  if (!photos) {
+    await Promise.all(urls.map(removeLocalFile));
+    throw new AppError(400, 'GALLERY_LIMIT_REACHED', `A gallery can hold at most ${MAX_GALLERY_PHOTOS} photos.`);
+  }
+  return getProfile(businessId);
+}
+
+async function setPhotoCover(businessId, photoId) {
+  if (!(await photoRepo.makeCover(businessId, photoId))) throw AppError.notFound('Photo not found.');
+  return getProfile(businessId);
+}
+
+async function removePhoto(businessId, photoId) {
+  const result = await photoRepo.remove(businessId, photoId);
+  if (!result) throw AppError.notFound('Photo not found.');
+  await removeLocalFile(result.removedUrl);
+  return getProfile(businessId);
+}
+
+module.exports = { getProfile, updateProfile, setCover, removeCover, addPhotos, setPhotoCover, removePhoto };

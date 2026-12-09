@@ -185,6 +185,19 @@ const paths = {
     }),
     delete: op('Business Owner', 'Remove cover photo', { ok: [200, 'Removed', obj({ business: obj() })], errors: [403] }),
   },
+  '/business/photos': {
+    post: op('Business Owner', 'Upload gallery photos (1-6 files, JPEG/PNG/WebP, max 3 MB each; 400 GALLERY_LIMIT_REACHED beyond 6 per business)', {
+      body: { required: true, content: { 'multipart/form-data': { schema: obj({ photos: arr(str({ format: 'binary' })) }, ['photos']) } } },
+      ok: [201, 'Uploaded; returns the business with its ordered photos', obj({ business: obj() })],
+      errors: [400, 403],
+    }),
+  },
+  '/business/photos/{id}/cover': {
+    patch: op('Business Owner', 'Make a photo the cover (sort_order 0, syncs businesses.cover_image_url)', { params: [idParam()], ok: [200, 'Updated', obj({ business: obj() })], errors: [403, 404] }),
+  },
+  '/business/photos/{id}': {
+    delete: op('Business Owner', 'Delete a gallery photo (the next photo becomes the cover)', { params: [idParam()], ok: [200, 'Deleted', obj({ business: obj() })], errors: [403, 404] }),
+  },
   '/business/schedule': {
     get: op('Business Owner', 'Working hours', { ok: [200, 'Schedule', obj({ days: arr(obj()) })], errors: [403] }),
     put: op('Business Owner', 'Replace working hours', { body: jsonBody(obj({ days: arr(obj({ dayOfWeek: int({ minimum: 0, maximum: 6 }), isOpen: bool(), startTime: str(), endTime: str(), breakStart: str(), breakEnd: str() })) })), ok: [200, 'Saved', obj({ days: arr(obj()) })], errors: [400, 403] }),

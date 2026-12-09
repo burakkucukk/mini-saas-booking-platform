@@ -100,7 +100,8 @@
       "FILE_TOO_LARGE": "Görsel en fazla 3 MB olabilir.",
       "GOOGLE_NOT_CONFIGURED": "Bu sunucuda Google ile giriş yapılandırılmamış.",
       "INVALID_CURRENT_PASSWORD": "Mevcut şifreniz hatalı.",
-      "INVALID_OR_EXPIRED_RESET_TOKEN": "Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı isteyin."
+      "INVALID_OR_EXPIRED_RESET_TOKEN": "Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı isteyin.",
+      "GALLERY_LIMIT_REACHED": "Galeriye en fazla 6 fotoğraf eklenebilir. Yenisini eklemek için bir fotoğrafı silin."
     }
   },
   "nav": {
@@ -319,7 +320,8 @@
     "bookAppointment": "Randevu Al",
     "bookNow": "Randevu Al",
     "youAreHere": "Buradasınız",
-    "mapLabel": "İşletmeler haritası"
+    "mapLabel": "İşletmeler haritası",
+    "photoCount": "{{count}} fotoğraf"
   },
   "favorites": {
     "save": "Favorilere ekle",
@@ -380,7 +382,13 @@
     "coverAlt": "{{name}} kapak görseli",
     "yourBusinessName": "İşletme adınız",
     "mapPinned": "Harita konumu işaretlendi",
-    "viewOnMap": "Haritada gör"
+    "viewOnMap": "Haritada gör",
+    "galleryDialog": "Fotoğraf galerisi",
+    "galleryClose": "Galeriyi kapat",
+    "galleryPrev": "Önceki fotoğraf",
+    "galleryNext": "Sonraki fotoğraf",
+    "galleryOpen": "{{n}}. fotoğrafı tam ekran aç",
+    "galleryGoTo": "{{n}}. fotoğrafa git"
   },
   "ics": {
     "serviceWith": "{{service}} - {{staff}}",
@@ -798,9 +806,7 @@
     "aboutPlaceholder": "Müşterilere işletmenizi özel kılan şeyleri anlatın.",
     "brandingTitle": "Marka",
     "brandingDescription": "Kapak fotoğrafı ve marka rengi randevu sayfanızı size özel hissettirir.",
-    "coverPhoto": "Kapak fotoğrafı",
     "coverUpdated": "Kapak fotoğrafı güncellendi.",
-    "coverRemoved": "Kapak fotoğrafı kaldırıldı.",
     "brandColour": "Marka rengi",
     "useColour": "{{color}} rengini kullan",
     "customColourAria": "Özel marka rengi",
@@ -815,14 +821,21 @@
     "livePreviewAria": "Canlı mobil önizleme",
     "sampleService": "Örnek hizmet",
     "anotherService": "Başka bir hizmet",
-    "uploadCover": "Kapak fotoğrafı yükle",
-    "currentCover": "Mevcut kapak",
-    "replacePhoto": "Fotoğrafı değiştir",
-    "dragDrop": "Bir fotoğrafı sürükleyip bırakın veya göz atmak için tıklayın",
     "fileHint": "JPEG, PNG veya WebP · en fazla 3 MB",
-    "removeCover": "Kapak fotoğrafını kaldır",
     "invalidType": "Yalnızca JPEG, PNG veya WebP görselleri yüklenebilir.",
-    "tooLarge": "Görsel en fazla 3 MB olabilir."
+    "tooLarge": "Görsel en fazla 3 MB olabilir.",
+    "galleryTitle": "İşletme Fotoğraf Galerisi",
+    "uploadPhotos": "Fotoğraf Yükle",
+    "galleryEmpty": "Henüz fotoğraf yok — işletmenizi tanıtmak için 6 tanesine kadar ekleyin",
+    "galleryHint": "İlk fotoğraf kapağınızdır. JPEG, PNG veya WebP, tanesi en fazla 3 MB, en çok {{max}} fotoğraf.",
+    "galleryFull": "Galeri dolu ({{max}}/{{max}}). Yenisini yüklemek için bir fotoğrafı silin.",
+    "photoAlt": "Galeri fotoğrafı {{n}}",
+    "coverBadge": "Kapak",
+    "setAsCover": "Kapak Yap",
+    "removePhoto": "Sil",
+    "removePhotoAria": "{{n}}. fotoğrafı sil",
+    "photosUploaded": "Fotoğraflar yüklendi.",
+    "photoRemoved": "Fotoğraf silindi."
   },
   "superAdmin": {
     "title": "Platform Yönetimi",

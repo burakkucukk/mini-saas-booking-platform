@@ -25,6 +25,18 @@ async function uploadCover(req, res) {
   res.json({ business: await profileService.setCover(req.user.businessId, req.file) });
 }
 
+async function addPhotos(req, res) {
+  res.status(201).json({ business: await profileService.addPhotos(req.user.businessId, req.files) });
+}
+
+async function setPhotoCover(req, res) {
+  res.json({ business: await profileService.setPhotoCover(req.user.businessId, idParam(req.params.id)) });
+}
+
+async function removePhoto(req, res) {
+  res.json({ business: await profileService.removePhoto(req.user.businessId, idParam(req.params.id)) });
+}
+
 async function removeCover(req, res) {
   res.json({ business: await profileService.removeCover(req.user.businessId) });
 }
@@ -150,7 +162,7 @@ async function exportCustomers(req, res) {
 }
 
 module.exports = { getBilling, changePlan, getAnalytics, exportAppointments, exportCustomers, listReviews, replyToReview,
-  getProfile, updateProfile, uploadCover, removeCover,
+  getProfile, updateProfile, uploadCover, removeCover, addPhotos, setPhotoCover, removePhoto,
   getDashboard, listAppointments, createAppointment, updateAppointmentStatus, updateAppointmentNotes,
   listCustomers, getCustomerAppointments,
   listServices, createService, updateService, deleteService,

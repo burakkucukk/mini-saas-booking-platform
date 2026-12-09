@@ -100,7 +100,8 @@
       "FILE_TOO_LARGE": "Image must be 3 MB or smaller.",
       "GOOGLE_NOT_CONFIGURED": "Google sign-in is not configured on this server.",
       "INVALID_CURRENT_PASSWORD": "Your current password is incorrect.",
-      "INVALID_OR_EXPIRED_RESET_TOKEN": "This reset link is invalid or has expired. Please request a new one."
+      "INVALID_OR_EXPIRED_RESET_TOKEN": "This reset link is invalid or has expired. Please request a new one.",
+      "GALLERY_LIMIT_REACHED": "A gallery can hold at most 6 photos. Remove a photo to add another."
     }
   },
   "nav": {
@@ -319,7 +320,8 @@
     "bookAppointment": "Book Appointment",
     "bookNow": "Book Now",
     "youAreHere": "You are here",
-    "mapLabel": "Map of businesses"
+    "mapLabel": "Map of businesses",
+    "photoCount": "{{count}} photos"
   },
   "favorites": {
     "save": "Save to favorites",
@@ -380,7 +382,13 @@
     "coverAlt": "{{name}} cover",
     "yourBusinessName": "Your business name",
     "mapPinned": "Map location pinned",
-    "viewOnMap": "View on map"
+    "viewOnMap": "View on map",
+    "galleryDialog": "Photo gallery",
+    "galleryClose": "Close gallery",
+    "galleryPrev": "Previous photo",
+    "galleryNext": "Next photo",
+    "galleryOpen": "View photo {{n}} full screen",
+    "galleryGoTo": "Go to photo {{n}}"
   },
   "ics": {
     "serviceWith": "{{service}} with {{staff}}",
@@ -798,9 +806,7 @@
     "aboutPlaceholder": "Tell customers what makes your business special.",
     "brandingTitle": "Branding",
     "brandingDescription": "A cover photo and brand colour make your booking page feel like yours.",
-    "coverPhoto": "Cover photo",
     "coverUpdated": "Cover photo updated.",
-    "coverRemoved": "Cover photo removed.",
     "brandColour": "Brand colour",
     "useColour": "Use colour {{color}}",
     "customColourAria": "Custom brand colour",
@@ -815,14 +821,21 @@
     "livePreviewAria": "Live mobile preview",
     "sampleService": "Sample service",
     "anotherService": "Another service",
-    "uploadCover": "Upload cover photo",
-    "currentCover": "Current cover",
-    "replacePhoto": "Replace photo",
-    "dragDrop": "Drag & drop a photo, or click to browse",
     "fileHint": "JPEG, PNG or WebP · up to 3 MB",
-    "removeCover": "Remove cover photo",
     "invalidType": "Only JPEG, PNG or WebP images are allowed.",
-    "tooLarge": "Image must be 3 MB or smaller."
+    "tooLarge": "Image must be 3 MB or smaller.",
+    "galleryTitle": "Business Photo Gallery",
+    "uploadPhotos": "Upload Photos",
+    "galleryEmpty": "No photos yet — add up to 6 to show off your business",
+    "galleryHint": "The first photo is your cover. JPEG, PNG or WebP, up to 3 MB each, max {{max}} photos.",
+    "galleryFull": "Gallery is full ({{max}}/{{max}}). Remove a photo to upload another.",
+    "photoAlt": "Gallery photo {{n}}",
+    "coverBadge": "Cover",
+    "setAsCover": "Set as Cover",
+    "removePhoto": "Remove",
+    "removePhotoAria": "Remove photo {{n}}",
+    "photosUploaded": "Photos uploaded.",
+    "photoRemoved": "Photo removed."
   },
   "superAdmin": {
     "title": "Platform Admin",
