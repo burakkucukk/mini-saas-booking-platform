@@ -242,7 +242,7 @@ describe('super admin RBAC', () => {
     const { status, body } = await call('GET', '/super-admin/overview', { token: admin.token });
     expect(status).toBe(200);
     expect(body.totalBusinesses).toBeGreaterThanOrEqual(7);
-    expect(body.estimatedMRR).toBe(body.activeProBusinesses * 29);
+    expect(body.estimatedMRR).toBe(body.activeProBusinesses * 990);
     expect(body.planDistribution.map((p) => p.plan)).toEqual(['free', 'pro']);
     expect(body.bookingVolume).toHaveLength(30);
   });

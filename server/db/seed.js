@@ -27,9 +27,9 @@ async function insertBusiness(client, { owner, business, staff, services, hours,
     [owner.name, owner.email, hash]
   );
   const b = await client.query(
-    `INSERT INTO businesses (name, slug, owner_id, category, address, phone, bio, latitude, longitude, accent_color, plan)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-    [business.name, business.slug, u.rows[0].id, business.category, business.address, business.phone, business.bio, business.lat, business.lng, business.accent || '#4f46e5', plan]
+    `INSERT INTO businesses (name, slug, owner_id, category, address, phone, bio, latitude, longitude, accent_color, plan, cover_image_url)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+    [business.name, business.slug, u.rows[0].id, business.category, business.address, business.phone, business.bio, business.lat, business.lng, business.accent || '#4f46e5', plan, `/covers/${business.category}.jpg`]
   );
   const businessId = b.rows[0].id;
 
@@ -332,8 +332,8 @@ async function seed() {
         const { rows } = await client.query("SELECT nextval(pg_get_serial_sequence('invoices', 'id')) AS id");
         const id = Number(rows[0].id);
         await client.query(
-          `INSERT INTO invoices (id, business_id, invoice_number, plan, description, amount_cents, card_brand, card_last4, paid_at)
-           VALUES ($1,$2,$3,'pro','Pro Plan (Monthly)',2900,$4,$5,$6)`,
+          `INSERT INTO invoices (id, business_id, invoice_number, plan, description, amount_cents, currency, card_brand, card_last4, paid_at)
+           VALUES ($1,$2,$3,'pro','Pro Plan (Monthly)',99000,'TRY',$4,$5,$6)`,
           [id, biz.businessId, `INV-${paidAt.getFullYear()}-${String(id).padStart(4, '0')}`, brand, last4, paidAt]
         );
       }
@@ -438,8 +438,8 @@ async function seed() {
       [await userIdOf('barber@demo.com'), 'booking_cancelled', 'Booking cancelled', `Tom Becker cancelled their Hot Towel Shave booking (${whenAt(2, '16:00')})`, '/dashboard/appointments', false, minsAgo(60 * 7)],
       [await userIdOf('barber@demo.com'), 'booking_rescheduled', 'Booking rescheduled', `Priya Shah rescheduled Men's Haircut to ${whenAt(3, '14:30')}`, '/dashboard/appointments', true, minsAgo(60 * 30)],
       [deniz.id, 'booking_created', 'Booking confirmed', `Booking confirmed at Classic Cuts Barbershop: Haircut on ${whenAt(1, '11:00')}`, '/my-appointments', false, minsAgo(14)],
-      [deniz.id, 'review_replied', 'Review reply', 'Classic Cuts Barbershop replied to your review', '/book/classic-cuts', false, minsAgo(60 * 3)],
-      [deniz.id, 'booking_status_changed', 'Visit completed', 'Your visit at Balance Nutrition Clinic is complete — leave a verified review!', '/my-appointments', true, minsAgo(60 * 26)],
+      [deniz.id, 'review_replied', 'Review reply', 'Classic Cuts Barbershop replied to your review', '/book/classic-cuts#reviews', false, minsAgo(60 * 3)],
+      [deniz.id, 'booking_status_changed', 'Visit completed', 'Your visit at Balance Nutrition Clinic is complete — leave a verified review!', '/my-appointments?tab=past', true, minsAgo(60 * 26)],
     ];
     for (const [userId, type, title, message, link, isRead, createdAt] of notifications) {
       await client.query(

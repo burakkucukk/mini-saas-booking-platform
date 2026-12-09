@@ -108,7 +108,7 @@ const notifyStatusChanged = (appointmentId, status) =>
       userId: a.customerId,
       type: 'booking_status_changed',
       ...wording(a.businessName),
-      link: CUSTOMER_APPOINTMENTS_LINK,
+      link: status === 'completed' ? `${CUSTOMER_APPOINTMENTS_LINK}?tab=past` : CUSTOMER_APPOINTMENTS_LINK,
     });
   });
 
@@ -134,7 +134,7 @@ const notifyReviewReplied = (reviewId) =>
       type: 'review_replied',
       title: 'Review reply',
       message: `${r.businessName} replied to your review`,
-      link: `/book/${r.businessSlug}`,
+      link: `/book/${r.businessSlug}#reviews`,
     });
   });
 

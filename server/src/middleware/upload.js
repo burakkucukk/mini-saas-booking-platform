@@ -4,8 +4,8 @@ const crypto = require('crypto');
 const multer = require('multer');
 const AppError = require('../utils/AppError');
 
-const UPLOADS_DIR = path.join(__dirname, '..', '..', 'uploads');
-const MAX_BYTES = 5 * 1024 * 1024;
+const UPLOADS_DIR = path.join(__dirname, '..', '..', 'uploads', 'covers');
+const MAX_BYTES = 3 * 1024 * 1024;
 const EXTENSIONS = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -29,7 +29,7 @@ function uploadCover(req, res, next) {
     if (!err) return next();
     if (err instanceof multer.MulterError) {
       const tooBig = err.code === 'LIMIT_FILE_SIZE';
-      const message = tooBig ? 'Image must be 5 MB or smaller.' : 'Upload a single image using the "cover" field.';
+      const message = tooBig ? 'Image must be 3 MB or smaller.' : 'Upload a single image using the "cover" field.';
       return next(new AppError(400, tooBig ? 'FILE_TOO_LARGE' : 'INVALID_UPLOAD', message, { cover: message }));
     }
     next(err);

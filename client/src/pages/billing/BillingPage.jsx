@@ -11,7 +11,7 @@ import { currencyFormatter } from '../../utils/format';
 import { currentLocale } from '../../i18n';
 
 const formatInvoiceDate = (iso) => new Date(iso).toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
-const formatInvoiceAmount = (cents, currency = 'USD') => new Intl.NumberFormat(currentLocale(), { style: 'currency', currency }).format(cents / 100);
+const formatInvoiceAmount = (cents, currency = 'TRY') => new Intl.NumberFormat(currentLocale(), { style: 'currency', currency }).format(cents / 100);
 
 function UsageMeter({ icon: Icon, label, used, limit }) {
   const { t } = useTranslation();
@@ -60,7 +60,7 @@ function PlanCard({ plan, current, busy, onSelect }) {
         {current && <Badge tone="emerald">{t('billing.currentPlan')}</Badge>}
       </div>
       <p className="mt-3 flex items-baseline gap-1">
-        <span className="text-4xl font-bold tracking-tight text-slate-900">{currencyFormatter('USD', 0).format(plan.priceUsd)}</span>
+        <span className="text-4xl font-bold tracking-tight text-slate-900">{currencyFormatter(plan.currency || 'TRY', 0).format(plan.priceCents / 100).replace(/ /g, ' ')}</span>
         <span className="text-sm text-slate-500">{t('billing.perMonth')}</span>
       </p>
       <ul className="mt-5 flex-1 space-y-2.5">
@@ -234,7 +234,7 @@ export default function BillingPage() {
         </div>
       )}
 
-      <CheckoutModal open={checkoutOpen} onClose={() => setCheckoutOpen(false)} onPay={pay} priceLabel={formatInvoiceAmount((billing?.plans.find((p) => p.id === 'pro')?.priceUsd ?? 29) * 100)} />
+      <CheckoutModal open={checkoutOpen} onClose={() => setCheckoutOpen(false)} onPay={pay} priceLabel={formatInvoiceAmount(billing?.plans.find((p) => p.id === 'pro')?.priceCents ?? 99000)} />
       <InvoiceReceiptModal invoice={receipt} businessName={business.name} onClose={() => setReceipt(null)} />
 
       <ConfirmDialog

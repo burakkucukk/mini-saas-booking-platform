@@ -97,7 +97,7 @@
       "LAST_ACTIVE_STAFF": "You need at least one active staff member.",
       "DUPLICATE_BLOCKED_DATE": "This day off already exists.",
       "INVALID_FILE_TYPE": "Only JPEG, PNG or WebP images are allowed.",
-      "FILE_TOO_LARGE": "Image must be 5 MB or smaller.",
+      "FILE_TOO_LARGE": "Image must be 3 MB or smaller.",
       "GOOGLE_NOT_CONFIGURED": "Google sign-in is not configured on this server."
     }
   },
@@ -130,6 +130,12 @@
     "openBookingPage": "Open booking page in a new tab",
     "linkCopied": "Booking link copied to clipboard!",
     "linkCopyFailed": "Could not copy the link. Please copy it manually."
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred. Reloading the page usually fixes it.",
+    "reload": "Reload Page",
+    "goHome": "Go Home"
   },
   "notFound": {
     "eyebrow": "Error 404",
@@ -761,10 +767,10 @@
     "currentCover": "Current cover",
     "replacePhoto": "Replace photo",
     "dragDrop": "Drag & drop a photo, or click to browse",
-    "fileHint": "JPEG, PNG or WebP · up to 5 MB",
+    "fileHint": "JPEG, PNG or WebP · up to 3 MB",
     "removeCover": "Remove cover photo",
     "invalidType": "Only JPEG, PNG or WebP images are allowed.",
-    "tooLarge": "Image must be 5 MB or smaller."
+    "tooLarge": "Image must be 3 MB or smaller."
   },
   "superAdmin": {
     "title": "Platform Admin",
@@ -779,7 +785,7 @@
     "activeSuspended": "{{active}} active · {{suspended}} suspended",
     "activePro": "Active Pro Plans",
     "mrr": "Estimated MRR",
-    "mrrHint": "Active Pro × $29",
+    "mrrHint": "Active Pro × ₺990",
     "totalCustomers": "Total Customers",
     "totalBookings": "Total Bookings",
     "planDistribution": "Plan Distribution",

@@ -7,7 +7,7 @@ const { CATEGORIES } = require('./exploreService');
 const { UPLOADS_DIR } = require('../middleware/upload');
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
-const LOCAL_COVER_RE = /^\/uploads\/[\w.-]+$/;
+const LOCAL_COVER_RE = /^\/uploads\/covers\/[\w.-]+$/;
 
 function optionalCoord(value, field, limit, v) {
   if (value === undefined || value === null || value === '') return null;
@@ -42,7 +42,7 @@ function parseProfile(input) {
   return data;
 }
 
-/** Deletes a previously uploaded local cover file. Only files directly inside uploads/ are ever touched. */
+/** Deletes a previously uploaded local cover file. Only files directly inside uploads/covers/ are ever touched. */
 async function removeLocalFile(url) {
   if (!url || !LOCAL_COVER_RE.test(url)) return;
   await fs.unlink(path.join(UPLOADS_DIR, path.basename(url))).catch(() => {});
@@ -64,7 +64,7 @@ async function updateProfile(businessId, input) {
 
 async function setCover(businessId, file) {
   if (!file) throw AppError.badRequest('Choose an image file to upload.', { cover: 'Image file is required.' });
-  const url = `/uploads/${file.filename}`;
+  const url = `/uploads/covers/${file.filename}`;
   try {
     const previous = await requireProfile(businessId);
     await businessRepo.setCoverImage(businessId, url);

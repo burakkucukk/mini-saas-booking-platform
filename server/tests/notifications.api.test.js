@@ -159,7 +159,7 @@ describe('event hooks', () => {
     await call('PATCH', `/business/appointments/${appointmentId}/status`, { token: owner.token, body: { status: 'completed' } });
     const done = await latest(customerA, 'booking_status_changed');
     expect(done.message).toBe('Your visit at Classic Cuts Barbershop is complete — leave a verified review!');
-    expect(done.link).toBe('/my-appointments');
+    expect(done.link).toBe('/my-appointments?tab=past');
   });
 
   it('notifies the owner about a new verified review, and the customer about the reply', async () => {
@@ -173,7 +173,7 @@ describe('event hooks', () => {
     expect(reply.status).toBe(200);
     const replied = await latest(customerA, 'review_replied');
     expect(replied.message).toBe('Classic Cuts Barbershop replied to your review');
-    expect(replied.link).toBe(`/book/${SLUG}`);
+    expect(replied.link).toBe(`/book/${SLUG}#reviews`);
   });
 
   it('notifies the owner when a customer cancels', async () => {

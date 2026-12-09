@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { MapPin, Navigation, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import CoverImage from '../../components/CoverImage';
 import FavoriteButton from '../../components/FavoriteButton';
 import { categoryMeta } from '../../utils/categories';
 import { currencyFormatter } from '../../utils/format';
@@ -14,13 +15,17 @@ export default function BusinessCard({ business: b }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
       <Link to={`/book/${b.slug}`} tabIndex={-1} aria-hidden="true" className="relative block h-40 overflow-hidden">
-        {b.coverImageUrl ? (
-          <img src={b.coverImageUrl} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-        ) : (
-          <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${meta.gradient}`}>
-            <Icon size={52} className="text-white/80" strokeWidth={1.5} />
-          </div>
-        )}
+        <CoverImage
+          src={b.coverImageUrl}
+          loading="lazy"
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          fallback={
+            <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${meta.gradient}`}>
+              <Icon size={52} className="text-white/80" strokeWidth={1.5} />
+            </div>
+          }
+        />
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-slate-900/20" />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm">
           <Icon size={12} style={{ color: meta.pin }} /> {meta.label}
         </span>

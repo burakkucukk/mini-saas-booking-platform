@@ -97,7 +97,7 @@
       "LAST_ACTIVE_STAFF": "En az bir aktif personeliniz olmalı.",
       "DUPLICATE_BLOCKED_DATE": "Bu izin günü zaten ekli.",
       "INVALID_FILE_TYPE": "Yalnızca JPEG, PNG veya WebP görselleri yüklenebilir.",
-      "FILE_TOO_LARGE": "Görsel en fazla 5 MB olabilir.",
+      "FILE_TOO_LARGE": "Görsel en fazla 3 MB olabilir.",
       "GOOGLE_NOT_CONFIGURED": "Bu sunucuda Google ile giriş yapılandırılmamış."
     }
   },
@@ -130,6 +130,12 @@
     "openBookingPage": "Randevu sayfasını yeni sekmede aç",
     "linkCopied": "Randevu bağlantısı panoya kopyalandı!",
     "linkCopyFailed": "Bağlantı kopyalanamadı. Lütfen elle kopyalayın."
+  },
+  "errorBoundary": {
+    "title": "Bir şeyler ters gitti",
+    "description": "Beklenmedik bir hata oluştu. Sayfayı yenilemek genellikle sorunu çözer.",
+    "reload": "Sayfayı Yenile",
+    "goHome": "Ana Sayfaya Dön"
   },
   "notFound": {
     "eyebrow": "Hata 404",
@@ -761,10 +767,10 @@
     "currentCover": "Mevcut kapak",
     "replacePhoto": "Fotoğrafı değiştir",
     "dragDrop": "Bir fotoğrafı sürükleyip bırakın veya göz atmak için tıklayın",
-    "fileHint": "JPEG, PNG veya WebP · en fazla 5 MB",
+    "fileHint": "JPEG, PNG veya WebP · en fazla 3 MB",
     "removeCover": "Kapak fotoğrafını kaldır",
     "invalidType": "Yalnızca JPEG, PNG veya WebP görselleri yüklenebilir.",
-    "tooLarge": "Görsel en fazla 5 MB olabilir."
+    "tooLarge": "Görsel en fazla 3 MB olabilir."
   },
   "superAdmin": {
     "title": "Platform Yönetimi",
@@ -779,7 +785,7 @@
     "activeSuspended": "{{active}} aktif · {{suspended}} askıda",
     "activePro": "Aktif Pro Planlar",
     "mrr": "Tahmini MRR",
-    "mrrHint": "Aktif Pro × $29",
+    "mrrHint": "Aktif Pro × ₺990",
     "totalCustomers": "Toplam Müşteri",
     "totalBookings": "Toplam Randevu",
     "planDistribution": "Plan Dağılımı",

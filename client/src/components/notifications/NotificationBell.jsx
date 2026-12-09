@@ -56,6 +56,13 @@ function NotificationRow({ item, onOpen, onDelete }) {
 }
 
 /** Bell + popover inbox, shared by the business dashboard and the public / customer navbar. */
+/** Older notifications stored plain links; point them at the right section/tab too. */
+function deepLink({ type, title, link }) {
+  if (type === 'review_replied' && /^\/book\/[^#?]+$/.test(link)) return `${link}#reviews`;
+  if (type === 'booking_status_changed' && title === 'Visit completed' && link === '/my-appointments') return '/my-appointments?tab=past';
+  return link;
+}
+
 export default function NotificationBell({ align = 'right' }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -113,7 +120,7 @@ export default function NotificationBell({ align = 'right' }) {
       setUnreadCount((c) => Math.max(0, c - 1));
       api.patch(`/notifications/${item.id}/read`).catch(load);
     }
-    if (item.link) navigate(item.link);
+    if (item.link) navigate(deepLink(item));
   };
 
   const deleteItem = (item) => {

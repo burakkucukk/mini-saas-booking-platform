@@ -56,7 +56,7 @@ export default function OverviewPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Kpi icon={Building2} tone="indigo" label={t('superAdmin.totalBusinesses')} value={data?.totalBusinesses} hint={data && t('superAdmin.activeSuspended', { active: data.activeBusinesses, suspended: data.suspendedBusinesses })} loading={loading} />
         <Kpi icon={Crown} tone="amber" label={t('superAdmin.activePro')} value={data?.activeProBusinesses} loading={loading} />
-        <Kpi icon={DollarSign} tone="emerald" label={t('superAdmin.mrr')} value={data && currencyFormatter('USD', 0).format(data.estimatedMRR)} hint={t('superAdmin.mrrHint')} loading={loading} />
+        <Kpi icon={DollarSign} tone="emerald" label={t('superAdmin.mrr')} value={data && currencyFormatter('TRY', 0).format(data.estimatedMRR)} hint={t('superAdmin.mrrHint')} loading={loading} />
         <Kpi icon={Users} tone="slate" label={t('superAdmin.totalCustomers')} value={data?.totalCustomers} loading={loading} />
         <Kpi icon={CalendarCheck} tone="indigo" label={t('superAdmin.totalBookings')} value={data?.totalAppointments} loading={loading} />
       </div>

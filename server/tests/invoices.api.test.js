@@ -63,15 +63,15 @@ describe('Pro checkout and invoices', () => {
     expect((await call('GET', '/business/billing', { token: ownerA.token })).body.plan).toBe('free');
   });
 
-  test('free to pro creates exactly one paid $29.00 invoice dated today', async () => {
+  test('free to pro creates exactly one paid ₺990.00 invoice dated today', async () => {
     const res = await upgrade(ownerA);
     expect(res.status).toBe(200);
     expect(res.body.plan).toBe('pro');
     expect(res.body.invoices).toHaveLength(1);
     expect(res.body.invoices[0]).toMatchObject({
       plan: 'pro',
-      amountCents: 2900,
-      currency: 'USD',
+      amountCents: 99000,
+      currency: 'TRY',
       status: 'paid',
       cardBrand: 'Visa',
       cardLast4: '4242',

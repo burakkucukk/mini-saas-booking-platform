@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarCheck, CalendarX, Compass, Heart, History, MapPin, Star } from 'lucide-react';
 import api, { parseError } from '../../api/client';
@@ -23,6 +23,8 @@ const TABS = [
   { id: 'past', label: 'account.past', icon: History },
   { id: 'favorites', label: 'account.favorites', icon: Heart },
 ];
+
+const tabFromParam = (value) => (TABS.some((x) => x.id === value) ? value : 'upcoming');
 
 function ListSkeleton() {
   const { t } = useTranslation();
@@ -86,7 +88,12 @@ export default function MyAppointmentsPage() {
   const toast = useToast();
   const { t } = useTranslation();
   const { isFavorite } = useFavorites();
-  const [tab, setTab] = useState('upcoming');
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(() => tabFromParam(searchParams.get('tab')));
+  const tabParam = searchParams.get('tab');
+  useEffect(() => {
+    if (tabParam) setTab(tabFromParam(tabParam));
+  }, [tabParam]);
   const [appointments, setAppointments] = useState(null);
   const [favorites, setFavorites] = useState(null);
   const [rescheduling, setRescheduling] = useState(null);

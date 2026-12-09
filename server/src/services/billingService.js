@@ -13,13 +13,15 @@ const PLAN_CATALOG = [
   {
     id: 'free',
     name: 'Free',
-    priceUsd: plans.PLAN_LIMITS.free.priceUsd,
+    priceCents: plans.PLAN_LIMITS.free.priceCents,
+    currency: plans.PLAN_LIMITS.free.currency,
     features: ['Up to 2 active staff members', 'Up to 5 services', 'Online booking page & calendar', 'Customer CRM & reviews'],
   },
   {
     id: 'pro',
     name: 'Pro',
-    priceUsd: plans.PLAN_LIMITS.pro.priceUsd,
+    priceCents: plans.PLAN_LIMITS.pro.priceCents,
+    currency: plans.PLAN_LIMITS.pro.currency,
     features: ['Unlimited staff members', 'Unlimited services', 'Everything in Free', 'Priority support'],
   },
 ];
@@ -85,7 +87,8 @@ async function changePlan(businessId, input) {
           businessId,
           plan: 'pro',
           description: 'Pro Plan (Monthly)',
-          amountCents: plans.PLAN_LIMITS.pro.priceUsd * 100,
+          amountCents: plans.PLAN_LIMITS.pro.priceCents,
+          currency: plans.PLAN_LIMITS.pro.currency,
           cardBrand: card.cardBrand,
           cardLast4: card.cardLast4,
         });

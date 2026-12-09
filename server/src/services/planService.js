@@ -1,8 +1,8 @@
 // Pure subscription-plan rules (no DB): limits, limit checks and downgrade validation.
 // `null` means unlimited.
 const PLAN_LIMITS = {
-  free: { staff: 2, services: 5, priceUsd: 0 },
-  pro: { staff: null, services: null, priceUsd: 29 },
+  free: { staff: 2, services: 5, priceCents: 0, currency: 'TRY' },
+  pro: { staff: null, services: null, priceCents: 99000, currency: 'TRY' },
 };
 
 const PLANS = Object.keys(PLAN_LIMITS);

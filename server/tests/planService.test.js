@@ -2,11 +2,11 @@ const { PLAN_LIMITS, isValidPlan, getLimits, limitFor, isLimitReached, checkPlan
 
 describe('PLAN_LIMITS', () => {
   test('free allows 2 staff and 5 services at $0', () => {
-    expect(PLAN_LIMITS.free).toEqual({ staff: 2, services: 5, priceUsd: 0 });
+    expect(PLAN_LIMITS.free).toEqual({ staff: 2, services: 5, priceCents: 0, currency: 'TRY' });
   });
 
-  test('pro is unlimited at $29', () => {
-    expect(PLAN_LIMITS.pro).toEqual({ staff: null, services: null, priceUsd: 29 });
+  test('pro is unlimited at ₺990', () => {
+    expect(PLAN_LIMITS.pro).toEqual({ staff: null, services: null, priceCents: 99000, currency: 'TRY' });
   });
 });
 

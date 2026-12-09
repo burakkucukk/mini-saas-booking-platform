@@ -14,7 +14,7 @@ async function getOverview() {
     activeProBusinesses: t.active_pro,
     totalCustomers: t.customers,
     totalAppointments: t.appointments,
-    estimatedMRR: t.active_pro * plans.PLAN_LIMITS.pro.priceUsd,
+    estimatedMRR: t.active_pro * plans.PLAN_LIMITS.pro.priceCents / 100,
     planDistribution: [
       { plan: 'free', count: t.free_plans },
       { plan: 'pro', count: t.pro_plans },

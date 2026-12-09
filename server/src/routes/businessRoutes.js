@@ -9,8 +9,8 @@ router.use(authenticate, requireRole('owner'), blockWritesWhenSuspended);
 
 router.get('/profile', controller.getProfile);
 router.put('/profile', controller.updateProfile);
-router.post('/profile/cover', uploadCover, controller.uploadCover);
-router.delete('/profile/cover', controller.removeCover);
+router.post('/cover', uploadCover, controller.uploadCover);
+router.delete('/cover', controller.removeCover);
 
 router.get('/schedule', controller.getSchedule);
 router.put('/schedule', controller.updateSchedule);

@@ -1,6 +1,7 @@
 import { ArrowLeft, CalendarCheck, MapPin, Navigation, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import CoverImage from '../CoverImage';
 import FavoriteButton from '../FavoriteButton';
 import { categoryMeta } from '../../utils/categories';
 import { formatMobile } from '../../utils/phone';
@@ -22,18 +23,21 @@ export default function BookingHero({ business, preview = false }) {
     <header className="bg-white">
       <div className="relative">
         <div className={`relative overflow-hidden ${preview ? 'h-36' : 'h-44 sm:h-56'}`} style={{ backgroundColor: accent }}>
-          {business?.coverImageUrl ? (
-            <img src={business.coverImageUrl} alt={t('booking.coverAlt', { name: business.name })} className="h-full w-full object-cover" />
-          ) : (
-            <div
-              className="h-full w-full"
-              style={{ backgroundImage: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 55%, #1e1b4b))` }}
-            >
-              <div aria-hidden="true" className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
-              {CategoryIcon && <CategoryIcon aria-hidden="true" className="absolute bottom-4 right-5 text-white/20" size={preview ? 64 : 96} strokeWidth={1.25} />}
-            </div>
-          )}
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent" />
+          <CoverImage
+            src={business?.coverImageUrl}
+            alt={t('booking.coverAlt', { name: business?.name })}
+            className="h-full w-full object-cover"
+            fallback={
+              <div
+                className="h-full w-full"
+                style={{ backgroundImage: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 55%, #1e1b4b))` }}
+              >
+                <div aria-hidden="true" className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
+                {CategoryIcon && <CategoryIcon aria-hidden="true" className="absolute bottom-4 right-5 text-white/20" size={preview ? 64 : 96} strokeWidth={1.25} />}
+              </div>
+            }
+          />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-900/55 via-slate-900/10 to-slate-900/25" />
         </div>
 
         {!preview && (

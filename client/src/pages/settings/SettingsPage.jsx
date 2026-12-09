@@ -103,7 +103,7 @@ export default function SettingsPage() {
     try {
       const body = new FormData();
       body.append('cover', file);
-      const { data } = await api.post('/business/profile/cover', body);
+      const { data } = await api.post('/business/cover', body);
       setCoverUrl(data.business.coverImageUrl);
       toast.success(t('settings.coverUpdated'));
     } catch (err) {
@@ -116,7 +116,7 @@ export default function SettingsPage() {
   const removeCover = async () => {
     setUploading(true);
     try {
-      await api.delete('/business/profile/cover');
+      await api.delete('/business/cover');
       setCoverUrl(null);
       toast.success(t('settings.coverRemoved'));
     } catch (err) {

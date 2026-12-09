@@ -3,7 +3,7 @@ import { ImagePlus, Loader2, Trash2, UploadCloud } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024;
 
 /** Drag-and-drop (or click) cover photo uploader. Uploads immediately via onUpload(file). */
 export default function CoverUpload({ url, uploading, onUpload, onRemove, onInvalid }) {
