@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { FavoritesProvider } from './context/FavoritesContext';
@@ -22,6 +22,7 @@ import BillingPage from './pages/billing/BillingPage';
 import SuperAdminLayout from './pages/superadmin/SuperAdminLayout';
 import OverviewPage from './pages/superadmin/OverviewPage';
 import BusinessesPage from './pages/superadmin/BusinessesPage';
+import NotFoundPage from './pages/notfound/NotFoundPage';
 
 export default function App() {
   return (
@@ -63,7 +64,7 @@ export default function App() {
 
               <Route path="/book/:slug" element={<BookingPage />} />
               <Route path="/" element={<ExplorePage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </FavoritesProvider>
         </AuthProvider>

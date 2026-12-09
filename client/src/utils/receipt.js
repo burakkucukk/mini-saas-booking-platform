@@ -1,7 +1,7 @@
 import { formatDateLong, formatClock } from './dates';
 import { formatDuration, formatPrice } from './format';
 
-const escapeHtml = (value) =>
+export const escapeHtml = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
 const STATUS_LABEL = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', no_show: 'No-show' };
@@ -48,8 +48,8 @@ export function buildReceiptHtml(a, customer) {
 </div></body></html>`;
 }
 
-/** Opens the browser print dialog (Save as PDF works too) for a receipt, using a hidden iframe so no pop-up is needed. */
-export function printReceipt(appointment, customer) {
+/** Opens the browser print dialog (Save as PDF works too) for an HTML document, using a hidden iframe so no pop-up is needed. */
+export function printHtml(html) {
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
@@ -57,7 +57,7 @@ export function printReceipt(appointment, customer) {
 
   const doc = frame.contentDocument;
   doc.open();
-  doc.write(buildReceiptHtml(appointment, customer));
+  doc.write(html);
   doc.close();
 
   const cleanup = () => setTimeout(() => frame.remove(), 1000);
@@ -69,3 +69,5 @@ export function printReceipt(appointment, customer) {
     cleanup();
   }, 150);
 }
+
+export const printReceipt = (appointment, customer) => printHtml(buildReceiptHtml(appointment, customer));

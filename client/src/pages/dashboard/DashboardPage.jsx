@@ -7,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { Avatar, Button, Card, EmptyState, PageHeader, Skeleton } from '../../components/ui';
 import StatusBadge from '../../components/appointments/StatusBadge';
 import { formatClock, formatDateShort } from '../../utils/dates';
-import { formatPrice } from '../../utils/format';
+import { formatPrice, greetingName } from '../../utils/format';
 import BookingQrCard from './BookingQrCard';
 
 const TONES = {
@@ -80,7 +80,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Welcome, ${user.name.split(' ')[0]}`} description={`Here is an overview of ${business.name}.`} />
+      <PageHeader title={`Welcome, ${greetingName(user.name)}`} description={`Here is an overview of ${business.name}.`} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi icon={CalendarDays} label="Today's Appointments" tone="indigo" loading={loading} to="/dashboard/appointments?view=day">

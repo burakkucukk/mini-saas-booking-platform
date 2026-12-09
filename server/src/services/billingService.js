@@ -3,7 +3,11 @@ const { Validator } = require('../utils/validators');
 const businessRepo = require('../repositories/businessRepository');
 const staffRepo = require('../repositories/staffRepository');
 const serviceRepo = require('../repositories/serviceRepository');
+const invoiceRepo = require('../repositories/invoiceRepository');
+const { withTransaction } = require('../config/db');
 const plans = require('./planService');
+
+const CARD_BRANDS = ['Visa', 'Mastercard'];
 
 const PLAN_CATALOG = [
   {
@@ -31,22 +35,6 @@ async function getUsage(businessId, plan) {
   };
 }
 
-/** Demo invoices: Pro businesses get the last three monthly invoices (there is no real payment provider). */
-function demoInvoices(businessId, plan, now = new Date()) {
-  if (plan !== 'pro') return [];
-  return [0, 1, 2].map((back) => {
-    const issued = new Date(Date.UTC(now.getFullYear(), now.getMonth() - back, 1));
-    const ym = `${issued.getUTCFullYear()}${String(issued.getUTCMonth() + 1).padStart(2, '0')}`;
-    return {
-      id: `INV-${businessId}-${ym}`,
-      issuedAt: issued.toISOString().slice(0, 10),
-      description: 'Pro plan — monthly subscription',
-      amountUsd: plans.PLAN_LIMITS.pro.priceUsd,
-      status: 'paid',
-    };
-  });
-}
-
 async function getBilling(businessId) {
   const { plan, status } = await businessRepo.getPlanInfo(businessId);
   return {
@@ -54,14 +42,25 @@ async function getBilling(businessId) {
     status,
     plans: PLAN_CATALOG,
     usage: await getUsage(businessId, plan),
-    invoices: demoInvoices(businessId, plan),
+    invoices: await invoiceRepo.listByBusiness(businessId),
   };
 }
 
-/** One-click demo plan change. Downgrades are refused while current usage exceeds the target plan's limits. */
+/**
+ * Simulated plan change. Upgrading to Pro needs card details (brand + last 4 digits only; the full number and CVC
+ * are never sent or stored) and, in one transaction, switches the plan and records a single paid invoice.
+ * Downgrades are refused while current usage exceeds the target plan's limits.
+ */
 async function changePlan(businessId, input) {
   const v = new Validator();
   if (!plans.isValidPlan(input.plan)) v.fail('plan', "Plan must be 'free' or 'pro'.");
+  let card = null;
+  if (input.plan === 'pro') {
+    const cardholderName = v.string(input.cardholderName, 'cardholderName', { min: 2, max: 80, label: 'Cardholder name' });
+    if (!CARD_BRANDS.includes(input.cardBrand)) v.fail('cardBrand', 'Card brand must be Visa or Mastercard.');
+    if (typeof input.cardLast4 !== 'string' || !/^\d{4}$/.test(input.cardLast4)) v.fail('cardLast4', 'Card last 4 digits are invalid.');
+    card = { cardholderName, cardBrand: input.cardBrand, cardLast4: input.cardLast4 };
+  }
   v.throwIfInvalid();
 
   const current = await businessRepo.getPlanInfo(businessId);
@@ -75,9 +74,25 @@ async function changePlan(businessId, input) {
         'DOWNGRADE_BLOCKED'
       );
     }
-    await businessRepo.setPlan(businessId, input.plan);
+    await withTransaction(async (client) => {
+      // Lock the business row so two concurrent upgrades cannot both be billed.
+      await businessRepo.lockForBooking(client, businessId);
+      const { rows } = await client.query('SELECT plan FROM businesses WHERE id = $1', [businessId]);
+      if (rows[0].plan === input.plan) return;
+      await client.query('UPDATE businesses SET plan = $2 WHERE id = $1', [businessId, input.plan]);
+      if (input.plan === 'pro') {
+        await invoiceRepo.createPaid(client, {
+          businessId,
+          plan: 'pro',
+          description: 'Pro Plan (Monthly)',
+          amountCents: plans.PLAN_LIMITS.pro.priceUsd * 100,
+          cardBrand: card.cardBrand,
+          cardLast4: card.cardLast4,
+        });
+      }
+    });
   }
   return getBilling(businessId);
 }
 
-module.exports = { getBilling, changePlan, demoInvoices };
+module.exports = { getBilling, changePlan };

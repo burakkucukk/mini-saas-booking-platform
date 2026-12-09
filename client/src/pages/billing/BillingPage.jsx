@@ -4,10 +4,12 @@ import api, { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, PageHeader, Skeleton } from '../../components/ui';
+import CheckoutModal from '../../components/billing/CheckoutModal';
+import InvoiceReceiptModal from '../../components/billing/InvoiceReceiptModal';
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const formatInvoiceDate = (str) => new Date(`${str}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const usdExact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const formatInvoiceDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const formatInvoiceAmount = (cents, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
 
 function UsageMeter({ icon: Icon, label, used, limit }) {
   const unlimited = limit === null;
@@ -71,7 +73,7 @@ function PlanCard({ plan, current, busy, onSelect }) {
           </Button>
         ) : (
           <Button variant={isPro ? 'primary' : 'secondary'} className="w-full" loading={busy} onClick={() => onSelect(plan.id)}>
-            {isPro ? 'Upgrade to Pro (Demo)' : 'Downgrade to Free'}
+            {isPro ? 'Upgrade to Pro' : 'Downgrade to Free'}
           </Button>
         )}
       </div>
@@ -97,11 +99,13 @@ function PageSkeleton() {
 
 export default function BillingPage() {
   const toast = useToast();
-  const { updateBusiness } = useAuth();
+  const { business, updateBusiness } = useAuth();
   const [billing, setBilling] = useState(null);
   const [pending, setPending] = useState(null); // plan being applied (button spinner)
   const [confirmDowngrade, setConfirmDowngrade] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [receipt, setReceipt] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -115,13 +119,16 @@ export default function BillingPage() {
     load();
   }, [load]);
 
-  const changePlan = async (plan) => {
+  const applyResult = (data) => {
+    setBilling(data);
+    updateBusiness({ plan: data.plan });
+  };
+
+  const downgrade = async () => {
     setSaving(true);
     try {
-      const { data } = await api.post('/business/billing/plan', { plan });
-      setBilling(data);
-      updateBusiness({ plan: data.plan });
-      toast.success(data.plan === 'pro' ? 'You are now on the Pro plan. Enjoy unlimited staff and services!' : 'You are now on the Free plan.');
+      applyResult((await api.post('/business/billing/plan', { plan: 'free' })).data);
+      toast.success('You are now on the Free plan.');
     } catch (err) {
       toast.error(parseError(err).message);
     } finally {
@@ -131,16 +138,24 @@ export default function BillingPage() {
     }
   };
 
-  // Upgrading is one click; downgrading asks for confirmation first.
-  const select = (plan) => {
-    if (plan === 'free') return setConfirmDowngrade(true);
-    setPending(plan);
-    return changePlan(plan);
+  // Called by the checkout modal after its simulated processing delay; rethrows so the modal stays open on failure.
+  const pay = async (card) => {
+    try {
+      applyResult((await api.post('/business/billing/plan', { plan: 'pro', ...card })).data);
+      setCheckoutOpen(false);
+      toast.success('Payment successful. You are now on the Pro plan. Enjoy unlimited staff and services!');
+    } catch (err) {
+      toast.error(parseError(err).message);
+      throw err;
+    }
   };
+
+  // Upgrading opens the demo checkout; downgrading asks for confirmation first.
+  const select = (plan) => (plan === 'free' ? setConfirmDowngrade(true) : setCheckoutOpen(true));
 
   return (
     <>
-      <PageHeader title="Plans & Billing" description="Your subscription, live usage and invoices. Billing is a demo: no real payment is taken." />
+      <PageHeader title="Plans & Billing" description="Your subscription, live usage and invoices. Billing is a sandbox: no real payment is taken." />
 
       {!billing ? (
         <PageSkeleton />
@@ -179,20 +194,30 @@ export default function BillingPage() {
                     <tr>
                       <th className="px-6 py-3 font-medium">Invoice</th>
                       <th className="px-6 py-3 font-medium">Date</th>
-                      <th className="hidden px-6 py-3 font-medium sm:table-cell">Description</th>
+                      <th className="hidden px-6 py-3 font-medium md:table-cell">Description</th>
+                      <th className="hidden px-6 py-3 font-medium sm:table-cell">Card</th>
                       <th className="px-6 py-3 text-right font-medium">Amount</th>
                       <th className="px-6 py-3 font-medium">Status</th>
+                      <th className="px-6 py-3 text-right font-medium">
+                        <span className="sr-only">Receipt</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {billing.invoices.map((inv) => (
                       <tr key={inv.id} className="transition hover:bg-slate-50/60">
-                        <td className="px-6 py-3.5 font-mono text-xs font-medium text-slate-700">{inv.id}</td>
-                        <td className="whitespace-nowrap px-6 py-3.5 text-slate-600">{formatInvoiceDate(inv.issuedAt)}</td>
-                        <td className="hidden px-6 py-3.5 text-slate-600 sm:table-cell">{inv.description}</td>
-                        <td className="px-6 py-3.5 text-right font-semibold tabular-nums text-slate-900">{usdExact.format(inv.amountUsd)}</td>
+                        <td className="whitespace-nowrap px-6 py-3.5 font-mono text-xs font-medium text-slate-700">{inv.invoiceNumber}</td>
+                        <td className="whitespace-nowrap px-6 py-3.5 text-slate-600">{formatInvoiceDate(inv.paidAt)}</td>
+                        <td className="hidden px-6 py-3.5 text-slate-600 md:table-cell">{inv.description}</td>
+                        <td className="hidden whitespace-nowrap px-6 py-3.5 text-slate-600 sm:table-cell">{inv.cardBrand ? `${inv.cardBrand} •••• ${inv.cardLast4}` : '—'}</td>
+                        <td className="whitespace-nowrap px-6 py-3.5 text-right font-semibold tabular-nums text-slate-900">{formatInvoiceAmount(inv.amountCents, inv.currency)}</td>
                         <td className="px-6 py-3.5">
                           <Badge tone="emerald">Paid</Badge>
+                        </td>
+                        <td className="px-6 py-3.5 text-right">
+                          <Button variant="ghost" icon={Receipt} className="px-2.5 py-1.5" onClick={() => setReceipt(inv)}>
+                            Receipt
+                          </Button>
                         </td>
                       </tr>
                     ))}
@@ -204,6 +229,9 @@ export default function BillingPage() {
         </div>
       )}
 
+      <CheckoutModal open={checkoutOpen} onClose={() => setCheckoutOpen(false)} onPay={pay} priceLabel={formatInvoiceAmount((billing?.plans.find((p) => p.id === 'pro')?.priceUsd ?? 29) * 100)} />
+      <InvoiceReceiptModal invoice={receipt} businessName={business.name} onClose={() => setReceipt(null)} />
+
       <ConfirmDialog
         open={confirmDowngrade}
         title="Downgrade to Free?"
@@ -212,7 +240,7 @@ export default function BillingPage() {
         loading={saving}
         onConfirm={() => {
           setPending('free');
-          changePlan('free');
+          downgrade();
         }}
         onClose={() => setConfirmDowngrade(false)}
       />

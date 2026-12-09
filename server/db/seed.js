@@ -167,7 +167,7 @@ async function seed() {
   try {
     await client.query('BEGIN');
     await client.query(
-      'TRUNCATE notifications, favorites, reviews, financial_records, appointments, blocked_dates, staff, working_hours, services, businesses, users RESTART IDENTITY CASCADE'
+      'TRUNCATE invoices, notifications, favorites, reviews, financial_records, appointments, blocked_dates, staff, working_hours, services, businesses, users RESTART IDENTITY CASCADE'
     );
 
     // ---- Business 1: barber shop in Kadikoy (Mon-Sat, lunch break, 3 barbers) ----
@@ -322,6 +322,22 @@ async function seed() {
       "INSERT INTO users (name, email, password_hash, role) VALUES ('Platform Admin', 'admin@demo.com', $1, 'super_admin')",
       [await bcrypt.hash(DEMO_PASSWORD, env.bcryptSaltRounds)]
     );
+
+    // Invoice history for the two businesses that start on Pro (the free ones start with none).
+    for (const [biz, brand, last4] of [[barber, 'Visa', '4242'], [beauty, 'Mastercard', '5555']]) {
+      for (const monthsBack of [2, 1, 0]) {
+        const paidAt = new Date();
+        paidAt.setMonth(paidAt.getMonth() - monthsBack, monthsBack === 0 ? paidAt.getDate() : 3);
+        paidAt.setHours(10, 0, 0, 0);
+        const { rows } = await client.query("SELECT nextval(pg_get_serial_sequence('invoices', 'id')) AS id");
+        const id = Number(rows[0].id);
+        await client.query(
+          `INSERT INTO invoices (id, business_id, invoice_number, plan, description, amount_cents, card_brand, card_last4, paid_at)
+           VALUES ($1,$2,$3,'pro','Pro Plan (Monthly)',2900,$4,$5,$6)`,
+          [id, biz.businessId, `INV-${paidAt.getFullYear()}-${String(id).padStart(4, '0')}`, brand, last4, paidAt]
+        );
+      }
+    }
 
     // Last 30 days of history for the analytics dashboards (completed / cancelled / no-show mix).
     for (const [i, biz] of [barber, diet, tailor, beauty, clinic].entries()) await insertHistory(client, biz, 1000 + i * 77);

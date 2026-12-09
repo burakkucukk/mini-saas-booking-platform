@@ -113,11 +113,11 @@ describe('plan limits', () => {
   });
 
   test('upgrading to pro lifts the limits (201)', async () => {
-    const up = await call('POST', '/business/billing/plan', { token: ownerA.token, body: { plan: 'pro' } });
+    const up = await call('POST', '/business/billing/plan', { token: ownerA.token, body: { plan: 'pro', cardBrand: 'Visa', cardLast4: '4242', cardholderName: 'Test Owner' } });
     expect(up.status).toBe(200);
     expect(up.body.plan).toBe('pro');
     expect(up.body.usage).toMatchObject({ staffLimit: null, servicesLimit: null });
-    expect(up.body.invoices.length).toBeGreaterThan(0);
+    expect(up.body.invoices).toHaveLength(1);
     expect((await addStaff(ownerA, 4)).status).toBe(201);
     expect((await addService(ownerA, 6)).status).toBe(201);
   });

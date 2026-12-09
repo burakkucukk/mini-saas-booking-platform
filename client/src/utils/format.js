@@ -15,3 +15,12 @@ export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'
 export const DISPLAY_DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 export const bookingUrl = (slug) => `${window.location.origin}/book/${slug}`;
+
+const TITLE_RE = /^(dr|prof|mr|ms|mrs)\.?$/i;
+
+/** First name for greetings; keeps a leading title so "Dr. Emma Collins" becomes "Dr. Emma", not "Dr.". */
+export function greetingName(fullName = '') {
+  const [first = '', second] = fullName.trim().split(/\s+/);
+  if (second && TITLE_RE.test(first)) return `${first.replace(/\.$/, '')}. ${second}`;
+  return first;
+}
