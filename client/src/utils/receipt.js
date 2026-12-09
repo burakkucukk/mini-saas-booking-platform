@@ -1,28 +1,28 @@
 import { formatDateLong, formatClock } from './dates';
 import { formatDuration, formatPrice } from './format';
+import i18n, { currentLocale } from '../i18n';
 
 export const escapeHtml = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
-const STATUS_LABEL = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', no_show: 'No-show' };
-
 /** Self-contained, print-friendly receipt document for one appointment (customer-portal shape). */
 export function buildReceiptHtml(a, customer) {
+  const t = (key, opts) => i18n.t(key, opts);
   const rows = [
-    ['Service', a.service.title],
-    ['Duration', formatDuration(a.service.durationMin)],
-    ['Date', formatDateLong(a.date)],
-    ['Time', `${formatClock(a.startTime)} – ${formatClock(a.endTime)}`],
-    ['Specialist', a.staff.name],
-    ['Status', STATUS_LABEL[a.status] || a.status],
-    customer && ['Customer', customer.name],
+    [t('receipt.service'), a.service.title],
+    [t('receipt.duration'), formatDuration(a.service.durationMin)],
+    [t('receipt.date'), formatDateLong(a.date)],
+    [t('receipt.time'), `${formatClock(a.startTime)} – ${formatClock(a.endTime)}`],
+    [t('receipt.specialist'), a.staff.name],
+    [t('receipt.status'), i18n.exists(`status.${a.status}`) ? t(`status.${a.status}`) : a.status],
+    customer && [t('receipt.customer'), customer.name],
   ].filter(Boolean);
 
   const accent = /^#[0-9a-f]{6}$/i.test(a.business.accentColor || '') ? a.business.accentColor : '#4f46e5';
   const paid = a.status === 'completed';
 
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Receipt #${a.id} - ${escapeHtml(a.business.name)}</title>
+<html lang="${currentLocale().slice(0, 2)}"><head><meta charset="utf-8"><title>${t('receipt.title')} #${a.id} - ${escapeHtml(a.business.name)}</title>
 <style>
   *{box-sizing:border-box} body{margin:0;padding:40px;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#0f172a;background:#fff}
   .sheet{max-width:560px;margin:0 auto}
@@ -40,11 +40,11 @@ export function buildReceiptHtml(a, customer) {
     <div><h1>${escapeHtml(a.business.name)}</h1>
     ${a.business.address ? `<div class="muted">${escapeHtml(a.business.address)}</div>` : ''}
     ${a.business.phone ? `<div class="muted">${escapeHtml(a.business.phone)}</div>` : ''}</div>
-    <div class="ref">Receipt<strong>#${a.id}</strong></div>
+    <div class="ref">${t('receipt.title')}<strong>#${a.id}</strong></div>
   </div>
   <table>${rows.map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`).join('')}</table>
-  <div class="total"><span>${paid ? 'Total' : 'Price'}</span><strong>${escapeHtml(formatPrice(a.priceSnapshot))}</strong></div>
-  <p class="foot">Payment is made directly to the business. Thank you for booking with Mini-SaaS.</p>
+  <div class="total"><span>${paid ? t('receipt.total') : t('receipt.price')}</span><strong>${escapeHtml(formatPrice(a.priceSnapshot))}</strong></div>
+  <p class="foot">${t('receipt.footer')}</p>
 </div></body></html>`;
 }
 

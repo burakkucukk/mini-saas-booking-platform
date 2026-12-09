@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, MapPin, Save, Store } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import api, { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -45,6 +46,7 @@ function SettingsSkeleton() {
 
 export default function SettingsPage() {
   const toast = useToast();
+  const { t } = useTranslation();
   const { updateBusiness } = useAuth();
   const [saved, setSaved] = useState(null); // last persisted profile
   const [form, setForm] = useState(null);
@@ -86,7 +88,7 @@ export default function SettingsPage() {
       setSaved(next);
       setForm(next);
       updateBusiness({ name: data.business.name });
-      toast.success('Business profile saved.');
+      toast.success(t('settings.saved'));
     } catch (err) {
       const { status, message, fields } = parseError(err);
       if (status === 400) setErrors(fields);
@@ -103,7 +105,7 @@ export default function SettingsPage() {
       body.append('cover', file);
       const { data } = await api.post('/business/profile/cover', body);
       setCoverUrl(data.business.coverImageUrl);
-      toast.success('Cover photo updated.');
+      toast.success(t('settings.coverUpdated'));
     } catch (err) {
       toast.error(parseError(err).message);
     } finally {
@@ -116,7 +118,7 @@ export default function SettingsPage() {
     try {
       await api.delete('/business/profile/cover');
       setCoverUrl(null);
-      toast.success('Cover photo removed.');
+      toast.success(t('settings.coverRemoved'));
     } catch (err) {
       toast.error(parseError(err).message);
     } finally {
@@ -127,12 +129,12 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader
-        title="Business Profile"
-        description="This is how customers see your business on Explore and on your booking page."
+        title={t('settings.title')}
+        description={t('settings.description')}
         action={
           form && (
             <Button type="submit" form="profile-form" icon={Save} loading={saving} disabled={!dirty}>
-              Save changes
+              {t('common.saveChanges')}
             </Button>
           )
         }
@@ -143,10 +145,10 @@ export default function SettingsPage() {
       ) : (
         <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
           <form id="profile-form" onSubmit={save} noValidate className="space-y-6">
-            <Section title="Basic information" description="Your name, category and contact details.">
-              <Input label="Business name" value={form.name} onChange={set('name')} error={errors.name} maxLength={150} required />
+            <Section title={t('settings.basicTitle')} description={t('settings.basicDescription')}>
+              <Input label={t('auth.register.businessName')} value={form.name} onChange={set('name')} error={errors.name} maxLength={150} required />
               <fieldset>
-                <legend className="mb-2 text-sm font-medium text-slate-700">Category</legend>
+                <legend className="mb-2 text-sm font-medium text-slate-700">{t('settings.category')}</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {CATEGORIES.map((c) => {
                     const Icon = c.icon;
@@ -169,12 +171,12 @@ export default function SettingsPage() {
                 {errors.category && <p className="mt-1 text-xs font-medium text-rose-600">{errors.category}</p>}
               </fieldset>
               <div className="grid gap-5 sm:grid-cols-2">
-                <Input label="Phone" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} placeholder="+90 216 555 01 42" maxLength={30} />
-                <Input label="Address" value={form.address} onChange={set('address')} error={errors.address} placeholder="Street, district, city" maxLength={300} />
+                <Input label={t('booking.phone')} type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} placeholder="+90 216 555 01 42" maxLength={30} />
+                <Input label={t('account.address')} value={form.address} onChange={set('address')} error={errors.address} placeholder={t('settings.addressPlaceholder')} maxLength={300} />
               </div>
               <div>
                 <label htmlFor="bio" className="mb-1.5 block text-sm font-medium text-slate-700">
-                  About your business
+                  {t('settings.about')}
                 </label>
                 <textarea
                   id="bio"
@@ -182,7 +184,7 @@ export default function SettingsPage() {
                   maxLength={1000}
                   value={form.bio}
                   onChange={set('bio')}
-                  placeholder="Tell customers what makes your business special."
+                  placeholder={t('settings.aboutPlaceholder')}
                   className="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                 />
                 <div className="mt-1 flex justify-between text-xs">
@@ -192,13 +194,13 @@ export default function SettingsPage() {
               </div>
             </Section>
 
-            <Section title="Branding" description="A cover photo and brand colour make your booking page feel like yours.">
+            <Section title={t('settings.brandingTitle')} description={t('settings.brandingDescription')}>
               <div>
-                <p className="mb-2 text-sm font-medium text-slate-700">Cover photo</p>
+                <p className="mb-2 text-sm font-medium text-slate-700">{t('settings.coverPhoto')}</p>
                 <CoverUpload url={coverUrl} uploading={uploading} onUpload={uploadCover} onRemove={removeCover} onInvalid={(m) => toast.error(m)} />
               </div>
               <div>
-                <p className="mb-2 text-sm font-medium text-slate-700">Brand colour</p>
+                <p className="mb-2 text-sm font-medium text-slate-700">{t('settings.brandColour')}</p>
                 <div className="flex flex-wrap items-center gap-2.5">
                   {ACCENT_PRESETS.map((c) => {
                     const active = form.accentColor.toLowerCase() === c;
@@ -206,7 +208,7 @@ export default function SettingsPage() {
                       <button
                         key={c}
                         type="button"
-                        aria-label={`Use colour ${c}`}
+                        aria-label={t('settings.useColour', { color: c })}
                         aria-pressed={active}
                         onClick={() => setForm((f) => ({ ...f, accentColor: c }))}
                         style={{ backgroundColor: c }}
@@ -221,10 +223,10 @@ export default function SettingsPage() {
                       type="color"
                       value={form.accentColor}
                       onChange={(e) => setForm((f) => ({ ...f, accentColor: e.target.value.toLowerCase() }))}
-                      aria-label="Custom brand colour"
+                      aria-label={t('settings.customColourAria')}
                       className="h-7 w-7 cursor-pointer rounded-full border-0 bg-transparent p-0"
                     />
-                    Custom
+                    {t('settings.custom')}
                     <span className="font-mono text-xs uppercase text-slate-400">{form.accentColor}</span>
                   </label>
                 </div>
@@ -232,7 +234,7 @@ export default function SettingsPage() {
               </div>
             </Section>
 
-            <Section title="Location" description="Click the map or drag the pin to mark your shop. It appears on the Explore map.">
+            <Section title={t('settings.locationTitle')} description={t('settings.locationDescription')}>
               <LocationPicker value={location} color={form.accentColor} onChange={({ lat, lng }) => setForm((f) => ({ ...f, latitude: lat, longitude: lng }))} />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="flex items-center gap-2 text-sm text-slate-600">
@@ -242,12 +244,12 @@ export default function SettingsPage() {
                       {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
                     </span>
                   ) : (
-                    'No location set yet'
+                    t('settings.noLocation')
                   )}
                 </p>
                 {location && (
                   <Button type="button" variant="ghost" className="text-sm" onClick={() => setForm((f) => ({ ...f, latitude: null, longitude: null }))}>
-                    Clear location
+                    {t('explore.clearLocation')}
                   </Button>
                 )}
               </div>
@@ -256,7 +258,7 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-100/70 px-5 py-3.5 text-sm text-slate-500 xl:hidden">
               <span className="flex items-center gap-2">
-                <Store size={16} /> The live phone preview is shown on wider screens.
+                <Store size={16} /> {t('settings.previewNote')}
               </span>
             </div>
           </form>

@@ -1,4 +1,6 @@
 // Pure-JS iCalendar (.ics) export for a booked appointment: no libraries.
+import i18n from '../i18n';
+
 const toUtcStamp = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
 // RFC 5545 text escaping.
@@ -13,9 +15,9 @@ const fold = (line) => {
 
 export function buildIcs({ appointment, business }) {
   const description = [
-    `${appointment.service.title} with ${appointment.staff.name}`,
-    appointment.notes && `Notes: ${appointment.notes}`,
-    `Booking reference #${appointment.id}`,
+    i18n.t('ics.serviceWith', { service: appointment.service.title, staff: appointment.staff.name }),
+    appointment.notes && `${i18n.t('ics.notes')}: ${appointment.notes}`,
+    i18n.t('ics.reference', { id: appointment.id }),
   ]
     .filter(Boolean)
     .join('\n');
@@ -38,7 +40,7 @@ export function buildIcs({ appointment, business }) {
     'BEGIN:VALARM',
     'TRIGGER:-PT1H',
     'ACTION:DISPLAY',
-    'DESCRIPTION:Appointment reminder',
+    `DESCRIPTION:${escapeText(i18n.t('ics.reminder'))}`,
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',

@@ -1,7 +1,10 @@
 // Mirrors the server rule (server/src/utils/phone.js): TR mobile only, 05XXXXXXXXX or +905XXXXXXXXX.
 const MOBILE_RE = /^(?:\+90|0)(5\d{9})$/;
 
-export const PHONE_ERROR = 'Enter a valid Turkish mobile number, e.g. 0532 123 45 67 or +90 532 123 45 67.';
+import i18n from '../i18n';
+
+/** Localised validation message (a function so it follows the active language). */
+export const phoneError = () => i18n.t('errors.phone');
 
 /** Returns "+905XXXXXXXXX" or null when invalid. */
 export function normalizeMobile(input) {

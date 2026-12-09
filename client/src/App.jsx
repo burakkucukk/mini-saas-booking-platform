@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { FavoritesProvider } from './context/FavoritesContext';
@@ -25,6 +26,8 @@ import BusinessesPage from './pages/superadmin/BusinessesPage';
 import NotFoundPage from './pages/notfound/NotFoundPage';
 
 export default function App() {
+  // Subscribing here re-renders the whole tree on a language switch, so helpers that read the active language (dates, currency, status labels) refresh too.
+  useTranslation();
   return (
     <BrowserRouter>
       <ToastProvider>

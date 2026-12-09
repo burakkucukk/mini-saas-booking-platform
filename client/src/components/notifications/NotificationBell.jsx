@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Bell, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, CheckCheck, MessageCircle, Star, X } from 'lucide-react';
 import api from '../../api/client';
 import { timeAgo } from '../../utils/dates';
@@ -20,6 +21,7 @@ const FALLBACK_STYLE = { icon: Bell, tone: 'bg-slate-100 text-slate-500' };
 const badgeText = (n) => (n > 9 ? '9+' : String(n));
 
 function NotificationRow({ item, onOpen, onDelete }) {
+  const { t } = useTranslation();
   const { icon: Icon, tone } = TYPE_STYLES[item.type] || FALLBACK_STYLE;
   return (
     <li className={`group relative ${item.isRead ? '' : 'bg-indigo-50/40'}`}>
@@ -33,7 +35,7 @@ function NotificationRow({ item, onOpen, onDelete }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className={`truncate text-sm ${item.isRead ? 'font-medium text-slate-700' : 'font-semibold text-slate-900'}`}>{item.title}</span>
-            {!item.isRead && <span className="h-2 w-2 shrink-0 rounded-full bg-indigo-500" aria-label="Unread" />}
+            {!item.isRead && <span className="h-2 w-2 shrink-0 rounded-full bg-indigo-500" aria-label={t('notifications.unread')} />}
           </span>
           <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-slate-500">{item.message}</span>
           <span className="mt-1 block text-xs text-slate-400">{timeAgo(item.createdAt)}</span>
@@ -41,8 +43,8 @@ function NotificationRow({ item, onOpen, onDelete }) {
       </button>
       <button
         onClick={() => onDelete(item)}
-        aria-label="Delete notification"
-        title="Delete"
+        aria-label={t('notifications.delete')}
+        title={t('common.delete')}
         className="absolute right-2 top-2.5 rounded-md p-1.5 text-slate-300 opacity-100 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
       >
         <X size={14} />
@@ -53,6 +55,7 @@ function NotificationRow({ item, onOpen, onDelete }) {
 
 /** Bell + popover inbox, shared by the business dashboard and the public / customer navbar. */
 export default function NotificationBell({ align = 'right' }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const rootRef = useRef(null);
   const [open, setOpen] = useState(false);
@@ -129,7 +132,7 @@ export default function NotificationBell({ align = 'right' }) {
     <div ref={rootRef} className="relative">
       <button
         onClick={toggle}
-        aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        aria-label={unreadCount ? t('notifications.bellUnread', { count: unreadCount }) : t('notifications.title')}
         aria-haspopup="true"
         aria-expanded={open}
         className={`relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${open ? 'bg-slate-100' : ''}`}
@@ -149,20 +152,20 @@ export default function NotificationBell({ align = 'right' }) {
           }`}
         >
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-            <h2 className="text-sm font-semibold text-slate-900">Notifications</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t('notifications.title')}</h2>
             <button
               onClick={markAllRead}
               disabled={unreadCount === 0}
               className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
             >
-              <CheckCheck size={14} /> Mark all read
+              <CheckCheck size={14} /> {t('notifications.markAllRead')}
             </button>
           </div>
 
-          <div className="flex gap-1 border-b border-slate-100 px-3 py-2" role="tablist" aria-label="Filter notifications">
+          <div className="flex gap-1 border-b border-slate-100 px-3 py-2" role="tablist" aria-label={t('notifications.filter')}>
             {[
-              ['all', 'All'],
-              ['unread', unreadCount ? `Unread (${unreadCount})` : 'Unread'],
+              ['all', t('notifications.all')],
+              ['unread', unreadCount ? t('notifications.unreadCount', { count: unreadCount }) : t('notifications.unreadTab')],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -200,8 +203,8 @@ export default function NotificationBell({ align = 'right' }) {
                 <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
                   <CheckCheck size={24} />
                 </span>
-                <p className="text-sm font-semibold text-slate-900">You&apos;re all caught up!</p>
-                <p className="mt-1 text-xs text-slate-500">New activity will show up here.</p>
+                <p className="text-sm font-semibold text-slate-900">{t('notifications.caughtUp')}</p>
+                <p className="mt-1 text-xs text-slate-500">{t('notifications.caughtUpHint')}</p>
               </div>
             ) : (
               <ul className="divide-y divide-slate-50">

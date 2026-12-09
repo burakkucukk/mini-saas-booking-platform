@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -10,6 +11,7 @@ import { Button, Input, PasswordInput } from '../../components/ui';
 export default function RegisterPage() {
   const { register, registerCustomer } = useAuth();
   const toast = useToast();
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const [role, setRole] = useState(params.get('role') === 'business' ? 'business' : 'customer');
   const [form, setForm] = useState({ name: '', businessName: '', email: '', password: '' });
@@ -31,29 +33,29 @@ export default function RegisterPage() {
     try {
       if (isBusiness) await register(form);
       else await registerCustomer({ name: form.name, email: form.email, password: form.password });
-      toast.success(isBusiness ? 'Your account is ready. Welcome aboard!' : 'Your account is ready. Happy booking!');
+      toast.success(isBusiness ? t('auth.register.successBusiness') : t('auth.register.successCustomer'));
       // The route guard redirects to the right page for the signed-in role.
     } catch (err) {
       const { message, code, fields } = parseError(err);
       setErrors(code === 'EMAIL_TAKEN' ? { email: message } : fields);
-      toast.error(code === 'VALIDATION_ERROR' ? 'Please check the form and try again.' : message);
+      toast.error(code === 'VALIDATION_ERROR' ? t('errors.codes.VALIDATION_ERROR') : message);
       setLoading(false);
     }
   };
 
   return (
     <AuthShell
-      title={isBusiness ? 'Create your business account' : 'Create your customer account'}
+      title={isBusiness ? t('auth.register.businessTitle') : t('auth.register.customerTitle')}
       subtitle={
         isBusiness
-          ? 'Set up in under a minute. You get a booking page for your clients right away.'
-          : 'Book in seconds, manage your appointments and save your favorite places.'
+          ? t('auth.register.businessSubtitle')
+          : t('auth.register.customerSubtitle')
       }
       footer={
         <>
-          Already have an account?{' '}
+          {t('auth.register.haveAccount')}{' '}
           <Link to={`/login?role=${role}`} className="font-semibold text-indigo-600 hover:text-indigo-700">
-            Sign in
+            {t('auth.signIn')}
           </Link>
         </>
       }
@@ -61,14 +63,14 @@ export default function RegisterPage() {
       <RoleTabs value={role} onChange={switchRole} />
       {!isBusiness && <GoogleSignIn text="signup_with" />}
       <form onSubmit={submit} className="space-y-4" noValidate>
-        <Input label="Your name" autoComplete="name" placeholder="Alex Morgan" value={form.name} onChange={set('name')} error={errors.name} />
+        <Input label={t('auth.register.yourName')} autoComplete="name" placeholder={t('auth.register.namePlaceholder')} value={form.name} onChange={set('name')} error={errors.name} />
         {isBusiness && (
-          <Input label="Business name" placeholder="Classic Cuts Barbershop" value={form.businessName} onChange={set('businessName')} error={errors.businessName} hint="Your booking link is generated from this name." />
+          <Input label={t('auth.register.businessName')} placeholder={t('auth.register.businessPlaceholder')} value={form.businessName} onChange={set('businessName')} error={errors.businessName} hint={t('auth.register.businessHint')} />
         )}
-        <Input label="Email" type="email" autoComplete="email" placeholder={isBusiness ? 'you@business.com' : 'you@example.com'} value={form.email} onChange={set('email')} error={errors.email} />
-        <PasswordInput label="Password" autoComplete="new-password" placeholder="At least 8 characters" value={form.password} onChange={set('password')} error={errors.password} />
+        <Input label={t('auth.email')} type="email" autoComplete="email" placeholder={isBusiness ? t('auth.emailPlaceholderBusiness') : t('auth.emailPlaceholder')} value={form.email} onChange={set('email')} error={errors.email} />
+        <PasswordInput label={t('auth.password')} autoComplete="new-password" placeholder={t('auth.register.passwordPlaceholder')} value={form.password} onChange={set('password')} error={errors.password} />
         <Button type="submit" loading={loading} className="w-full">
-          Create account
+          {t('auth.register.createAccount')}
         </Button>
       </form>
     </AuthShell>

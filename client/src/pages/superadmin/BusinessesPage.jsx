@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Ban, Building2, CheckCircle2, ExternalLink, Repeat, Search } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -8,13 +9,11 @@ import { formatPrice } from '../../utils/format';
 function useDebounced(value, ms = 300) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebounced(value), ms);
+    return () => clearTimeout(timer);
   }, [value, ms]);
   return debounced;
 }
-
-const CATEGORY_LABELS = { barber: 'Barber', clinic: 'Clinic', dietitian: 'Dietitian', tailor: 'Tailor', beauty: 'Beauty', other: 'Other' };
 
 function TableSkeleton() {
   return (
@@ -36,6 +35,7 @@ function TableSkeleton() {
 
 export default function BusinessesPage() {
   const toast = useToast();
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [plan, setPlan] = useState('');
   const [status, setStatus] = useState('');
@@ -72,15 +72,15 @@ export default function BusinessesPage() {
     }
   };
 
-  const toggleStatus = (b) => (b.status === 'active' ? setToSuspend(b) : patch(b, 'status', 'active', `${b.name} is active again.`));
+  const toggleStatus = (b) => (b.status === 'active' ? setToSuspend(b) : patch(b, 'status', 'active', t('superAdmin.activeAgain', { name: b.name })));
   const switchPlan = (b) => {
     const next = b.plan === 'pro' ? 'free' : 'pro';
-    return patch(b, 'plan', next, `${b.name} is now on the ${next === 'pro' ? 'Pro' : 'Free'} plan.`);
+    return patch(b, 'plan', next, t('superAdmin.planChanged', { name: b.name, plan: t(`plans.${next}`) }));
   };
 
   return (
     <>
-      <PageHeader title="Businesses" description="Every business on the platform. Suspend accounts or change their plan." />
+      <PageHeader title={t('superAdmin.nav.businesses')} description={t('superAdmin.businessesDescription')} />
 
       <Card className="border-slate-200/80">
         <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-[1fr_160px_160px]">
@@ -90,41 +90,41 @@ export default function BusinessesPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by business, slug, owner or email"
-              aria-label="Search businesses"
+              placeholder={t('superAdmin.searchPlaceholder')}
+              aria-label={t('explore.searchLabel')}
               className="block w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
             />
           </div>
-          <Select aria-label="Filter by plan" value={plan} onChange={(e) => setPlan(e.target.value)}>
-            <option value="">All plans</option>
-            <option value="free">Free</option>
-            <option value="pro">Pro</option>
+          <Select aria-label={t('superAdmin.filterPlan')} value={plan} onChange={(e) => setPlan(e.target.value)}>
+            <option value="">{t('superAdmin.allPlans')}</option>
+            <option value="free">{t('plans.free')}</option>
+            <option value="pro">{t('plans.pro')}</option>
           </Select>
-          <Select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="suspended">Suspended</option>
+          <Select aria-label={t('appointments.filterStatus')} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">{t('appointments.allStatuses')}</option>
+            <option value="active">{t('common.active')}</option>
+            <option value="suspended">{t('superAdmin.suspended')}</option>
           </Select>
         </div>
 
         {businesses === null ? (
           <TableSkeleton />
         ) : businesses.length === 0 ? (
-          <EmptyState icon={Building2} title="No businesses found" description="Try a different search or clear the filters." />
+          <EmptyState icon={Building2} title={t('superAdmin.noBusinessesTitle')} description={t('superAdmin.noBusinessesHint')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] text-left text-sm">
               <thead className="bg-slate-50/70 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-5 py-3 font-medium">Business</th>
-                  <th className="px-3 py-3 font-medium">Owner</th>
-                  <th className="px-3 py-3 font-medium">Plan</th>
-                  <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="px-3 py-3 text-right font-medium">Staff</th>
-                  <th className="px-3 py-3 text-right font-medium">Services</th>
-                  <th className="px-3 py-3 text-right font-medium">Bookings</th>
-                  <th className="px-3 py-3 text-right font-medium">Revenue</th>
-                  <th className="px-5 py-3 text-right font-medium">Actions</th>
+                  <th className="px-5 py-3 font-medium">{t('superAdmin.colBusiness')}</th>
+                  <th className="px-3 py-3 font-medium">{t('superAdmin.colOwner')}</th>
+                  <th className="px-3 py-3 font-medium">{t('superAdmin.colPlan')}</th>
+                  <th className="px-3 py-3 font-medium">{t('invoiceReceipt.status')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('nav.staff')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('nav.services')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('customers.bookings')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('analytics.revenue')}</th>
+                  <th className="px-5 py-3 text-right font-medium">{t('superAdmin.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -133,8 +133,8 @@ export default function BusinessesPage() {
                     <td className="px-5 py-3.5">
                       <p className="font-semibold text-slate-900">{b.name}</p>
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-                        <span className="font-mono">/{b.slug}</span> · {CATEGORY_LABELS[b.category] || b.category}
-                        <a href={`/book/${b.slug}`} target="_blank" rel="noreferrer" aria-label={`Open ${b.name} booking page`} className="text-slate-400 hover:text-indigo-600">
+                        <span className="font-mono">/{b.slug}</span> · {t(`category.${b.category}`, { defaultValue: b.category })}
+                        <a href={`/book/${b.slug}`} target="_blank" rel="noreferrer" aria-label={t('superAdmin.openBookingPage', { name: b.name })} className="text-slate-400 hover:text-indigo-600">
                           <ExternalLink size={12} />
                         </a>
                       </p>
@@ -144,10 +144,10 @@ export default function BusinessesPage() {
                       <p className="text-xs text-slate-500">{b.ownerEmail}</p>
                     </td>
                     <td className="px-3 py-3.5">
-                      <Badge tone={b.plan === 'pro' ? 'indigo' : 'slate'}>{b.plan === 'pro' ? 'Pro' : 'Free'}</Badge>
+                      <Badge tone={b.plan === 'pro' ? 'indigo' : 'slate'}>{b.plan === 'pro' ? t('plans.pro') : t('plans.free')}</Badge>
                     </td>
                     <td className="px-3 py-3.5">
-                      <Badge tone={b.status === 'active' ? 'emerald' : 'rose'}>{b.status === 'active' ? 'Active' : 'Suspended'}</Badge>
+                      <Badge tone={b.status === 'active' ? 'emerald' : 'rose'}>{b.status === 'active' ? t('common.active') : t('superAdmin.suspended')}</Badge>
                     </td>
                     <td className="px-3 py-3.5 text-right tabular-nums text-slate-700">{b.staffCount}</td>
                     <td className="px-3 py-3.5 text-right tabular-nums text-slate-700">{b.serviceCount}</td>
@@ -156,7 +156,7 @@ export default function BusinessesPage() {
                     <td className="px-5 py-3.5">
                       <div className="flex justify-end gap-2">
                         <Button variant="secondary" className="!px-3 !py-1.5" icon={Repeat} disabled={busyId === b.id} onClick={() => switchPlan(b)}>
-                          {b.plan === 'pro' ? 'To Free' : 'To Pro'}
+                          {b.plan === 'pro' ? t('superAdmin.toFree') : t('superAdmin.toPro')}
                         </Button>
                         <Button
                           variant={b.status === 'active' ? 'secondary' : 'primary'}
@@ -165,7 +165,7 @@ export default function BusinessesPage() {
                           disabled={busyId === b.id}
                           onClick={() => toggleStatus(b)}
                         >
-                          {b.status === 'active' ? 'Suspend' : 'Activate'}
+                          {b.status === 'active' ? t('superAdmin.suspend') : t('superAdmin.activate')}
                         </Button>
                       </div>
                     </td>
@@ -179,11 +179,11 @@ export default function BusinessesPage() {
 
       <ConfirmDialog
         open={Boolean(toSuspend)}
-        title="Suspend this business?"
-        message={toSuspend ? `${toSuspend.name} will disappear from Explore, its booking page will be closed and its owner will see an "Account Suspended" notice. You can activate it again at any time.` : ''}
-        confirmLabel="Suspend"
+        title={t('superAdmin.suspendTitle')}
+        message={toSuspend ? t('superAdmin.suspendMessage', { name: toSuspend.name }) : ''}
+        confirmLabel={t('superAdmin.suspend')}
         loading={busyId !== null}
-        onConfirm={() => patch(toSuspend, 'status', 'suspended', `${toSuspend.name} has been suspended.`)}
+        onConfirm={() => patch(toSuspend, 'status', 'suspended', t('superAdmin.suspendedToast', { name: toSuspend.name }))}
         onClose={() => setToSuspend(null)}
       />
     </>

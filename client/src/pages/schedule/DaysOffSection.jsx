@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarOff, Palmtree, Plus, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { currentLocale } from '../../i18n';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Avatar, Badge, Button, Card, EmptyState, Field, Input, Skeleton } from '../../components/ui';
@@ -12,13 +14,14 @@ const todayStr = () => {
 
 const formatDay = (str) => {
   const [y, m, d] = str.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(y, m - 1, d).toLocaleDateString(currentLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 };
 
 const EMPTY_FORM = { date: '', staffId: '', reason: '' };
 
 export default function DaysOffSection() {
   const toast = useToast();
+  const { t } = useTranslation();
   const [items, setItems] = useState(null);
   const [staff, setStaff] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -49,7 +52,7 @@ export default function DaysOffSection() {
     setErrors({});
     try {
       await api.post('/business/blocked-dates', { date: form.date, staffId: form.staffId || null, reason: form.reason });
-      toast.success('Day off added.');
+      toast.success(t('daysOff.added'));
       setForm(EMPTY_FORM);
       load();
     } catch (err) {
@@ -65,7 +68,7 @@ export default function DaysOffSection() {
     setRemovingId(item.id);
     try {
       await api.delete(`/business/blocked-dates/${item.id}`);
-      toast.success('Day off removed.');
+      toast.success(t('daysOff.removed'));
       load();
     } catch (err) {
       toast.error(parseError(err).message);
@@ -78,15 +81,15 @@ export default function DaysOffSection() {
     <section className="mt-10" aria-labelledby="days-off-title">
       <div className="mb-4">
         <h2 id="days-off-title" className="text-lg font-semibold tracking-tight text-slate-900">
-          Days Off &amp; Holidays
+          {t('daysOff.title')}
         </h2>
-        <p className="mt-1 text-sm text-slate-500">Close the whole business or a single staff member for a day. No slots are offered on those dates.</p>
+        <p className="mt-1 text-sm text-slate-500">{t('daysOff.description')}</p>
       </div>
 
       <Card className="border-slate-200/80 p-4 sm:p-5">
         <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[11rem_13rem_1fr_auto] lg:items-start">
-          <Input label="Date" type="date" min={todayStr()} value={form.date} onChange={set('date')} error={errors.date} />
-          <Field label="Applies to" error={errors.staffId}>
+          <Input label={t('booking.date')} type="date" min={todayStr()} value={form.date} onChange={set('date')} error={errors.date} />
+          <Field label={t('daysOff.appliesTo')} error={errors.staffId}>
             {(id) => (
               <select
                 id={id}
@@ -94,20 +97,20 @@ export default function DaysOffSection() {
                 onChange={set('staffId')}
                 className="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               >
-                <option value="">Entire business</option>
+                <option value="">{t('daysOff.entireBusiness')}</option>
                 {staff.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
-                    {s.isActive ? '' : ' (inactive)'}
+                    {s.isActive ? '' : ` ${t('daysOff.inactiveSuffix')}`}
                   </option>
                 ))}
               </select>
             )}
           </Field>
-          <Input label="Reason" placeholder="e.g. Public holiday, annual leave" maxLength={200} value={form.reason} onChange={set('reason')} error={errors.reason} />
+          <Input label={t('daysOff.reason')} placeholder={t('daysOff.reasonPlaceholder')} maxLength={200} value={form.reason} onChange={set('reason')} error={errors.reason} />
           <div className="sm:col-span-2 lg:col-span-1 lg:pt-[1.75rem]">
             <Button type="submit" icon={Plus} loading={saving} className="w-full">
-              Add day off
+              {t('daysOff.add')}
             </Button>
           </div>
         </form>
@@ -124,7 +127,7 @@ export default function DaysOffSection() {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <EmptyState icon={CalendarOff} title="No upcoming days off" description="Holidays and staff leave you add above will show up here." />
+          <EmptyState icon={CalendarOff} title={t('daysOff.emptyTitle')} description={t('daysOff.emptyHint')} />
         ) : (
           <ul className="divide-y divide-slate-100">
             {items.map((item) => (
@@ -134,7 +137,7 @@ export default function DaysOffSection() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-slate-900">{formatDay(item.date)}</p>
-                  <p className="truncate text-sm text-slate-500">{item.reason || 'No reason given'}</p>
+                  <p className="truncate text-sm text-slate-500">{item.reason || t('daysOff.noReason')}</p>
                 </div>
                 {item.staffId ? (
                   <span className="hidden items-center gap-2 sm:flex">
@@ -142,12 +145,12 @@ export default function DaysOffSection() {
                     <span className="text-sm text-slate-600">{item.staffName}</span>
                   </span>
                 ) : (
-                  <Badge tone="amber">Entire business</Badge>
+                  <Badge tone="amber">{t('daysOff.entireBusiness')}</Badge>
                 )}
                 <button
                   onClick={() => remove(item)}
                   disabled={removingId === item.id}
-                  aria-label={`Remove day off on ${formatDay(item.date)}`}
+                  aria-label={t('daysOff.removeAria', { date: formatDay(item.date) })}
                   className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                 >
                   <Trash2 size={16} />

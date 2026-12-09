@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import L from 'leaflet';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import 'leaflet/dist/leaflet.css';
 import { ISTANBUL_CENTER, categoryMeta } from '../../utils/categories';
 import { formatPrice } from '../../utils/format';
@@ -17,16 +19,18 @@ function popupHtml(b) {
     `<span style="display:inline-block;margin-bottom:6px;padding:2px 8px;border-radius:999px;background:${meta.pin}1a;color:${meta.pin};font-size:11px;font-weight:600">${meta.label}</span>`,
     `<div style="font-size:14px;font-weight:700;color:#0f172a;line-height:1.3">${escapeHtml(b.name)}</div>`,
   ];
-  const sub = [b.distanceKm != null ? `${b.distanceKm} km away` : null, b.startingPrice != null ? `From ${formatPrice(b.startingPrice)}` : null].filter(Boolean);
+  const sub = [b.distanceKm != null ? i18n.t('explore.kmAway', { distance: b.distanceKm }) : null, b.startingPrice != null ? `${i18n.t('explore.from')} ${formatPrice(b.startingPrice)}` : null].filter(Boolean);
   if (sub.length) rows.push(`<div style="margin-top:2px;font-size:12px;color:#64748b">${escapeHtml(sub.join(' · '))}</div>`);
   rows.push(
-    `<a href="/book/${encodeURIComponent(b.slug)}" data-book="${escapeHtml(b.slug)}" style="display:block;margin-top:10px;padding:8px 12px;border-radius:10px;background:#4f46e5;color:#fff;text-align:center;font-size:13px;font-weight:600;text-decoration:none">Book Now</a>`
+    `<a href="/book/${encodeURIComponent(b.slug)}" data-book="${escapeHtml(b.slug)}" style="display:block;margin-top:10px;padding:8px 12px;border-radius:10px;background:#4f46e5;color:#fff;text-align:center;font-size:13px;font-weight:600;text-decoration:none">${i18n.t('explore.bookNow')}</a>`
   );
   return `<div style="min-width:170px">${rows.join('')}</div>`;
 }
 
 /** Leaflet + OpenStreetMap map showing one pin per business. `userPoint` ({lat,lng}) adds a "you are here" dot. */
 export default function ExploreMap({ businesses, userPoint, className = '' }) {
+  const { t, i18n: i18nInstance } = useTranslation();
+  const language = i18nInstance.language;
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -74,12 +78,12 @@ export default function ExploreMap({ businesses, userPoint, className = '' }) {
     if (userPoint) {
       const at = [userPoint.lat, userPoint.lng];
       points.push(at);
-      userRef.current = L.circleMarker(at, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip('You are here').addTo(map);
+      userRef.current = L.circleMarker(at, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip(t('explore.youAreHere')).addTo(map);
     }
 
     if (points.length) map.fitBounds(L.latLngBounds(points).pad(0.2), { maxZoom: 14, animate: false });
     else map.setView(ISTANBUL_CENTER, 11, { animate: false });
-  }, [businesses, userPoint]);
+  }, [businesses, userPoint, language, t]);
 
   // The container can resize when the split layout toggles.
   useEffect(() => {
@@ -88,5 +92,5 @@ export default function ExploreMap({ businesses, userPoint, className = '' }) {
     return () => ro.disconnect();
   }, []);
 
-  return <div ref={containerRef} className={`z-0 ${className}`} role="region" aria-label="Map of businesses" />;
+  return <div ref={containerRef} className={`z-0 ${className}`} role="region" aria-label={t('explore.mapLabel')} />;
 }

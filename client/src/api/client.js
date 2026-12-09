@@ -1,4 +1,5 @@
 import axios from 'axios';
+import i18n from '../i18n';
 
 const TOKEN_KEY = 'minisaas.token';
 
@@ -30,13 +31,19 @@ api.interceptors.response.use(
   }
 );
 
+// A few server errors share a generic code (e.g. UNAUTHORIZED), so they are recognised by their exact message.
+const SERVER_MESSAGE_CODES = { 'Invalid email or password.': 'INVALID_CREDENTIALS' };
+
 /** Normalises an axios error into { message, code, status, fields }. */
 export function parseError(error) {
   const data = error.response?.data?.error;
+  // Known backend codes are shown in the active language; unknown ones fall back to the server's own message.
+  const code = SERVER_MESSAGE_CODES[data?.message] || data?.code;
+  const known = code && i18n.exists(`errors.codes.${code}`) ? i18n.t(`errors.codes.${code}`) : null;
   return {
     status: error.response?.status,
     code: data?.code,
-    message: data?.message || (error.response ? 'Something went wrong. Please try again.' : 'Cannot reach the server. Check your connection.'),
+    message: known || data?.message || (error.response ? i18n.t('errors.generic') : i18n.t('errors.network')),
     fields: data?.details || {},
   };
 }

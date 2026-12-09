@@ -1,15 +1,29 @@
-const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'TRY', maximumFractionDigits: 2 });
+import i18n, { currentLocale } from '../i18n';
 
-export const formatPrice = (value) => currency.format(value);
+const formatters = {};
+
+/** Currency formatter for the active language (cached per locale + options). */
+export function currencyFormatter(currency = 'TRY', maximumFractionDigits = 2) {
+  const key = `${currentLocale()}|${currency}|${maximumFractionDigits}`;
+  formatters[key] ||= new Intl.NumberFormat(currentLocale(), { style: 'currency', currency, maximumFractionDigits });
+  return formatters[key];
+}
+
+export const formatPrice = (value) => currencyFormatter('TRY', 2).format(value);
 
 export function formatDuration(min) {
   const h = Math.floor(min / 60);
   const m = min % 60;
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  const hour = i18n.t('time.hourShort');
+  const minute = i18n.t('time.minuteShort');
+  if (!h) return `${m} ${minute}`;
+  return m ? `${h} ${hour} ${m} ${minute}` : `${h} ${hour}`;
 }
 
-export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+/** Localised weekday name for day_of_week (0 = Sunday ... 6 = Saturday). */
+export const dayName = (dow) => i18n.t(`days.${DAY_KEYS[dow]}`);
 
 /** Monday-first order for display (day_of_week stays 0 = Sunday ... 6 = Saturday). */
 export const DISPLAY_DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];

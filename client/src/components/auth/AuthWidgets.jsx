@@ -1,20 +1,22 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import { Store, User } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { GOOGLE_CLIENT_ID } from '../../utils/google';
 
 const ROLES = [
-  { value: 'customer', label: 'Customer', icon: User },
-  { value: 'business', label: 'Business', icon: Store },
+  { value: 'customer', label: 'auth.roleCustomer', icon: User },
+  { value: 'business', label: 'auth.roleBusiness', icon: Store },
 ];
 
 /** Segmented Customer / Business switch. */
 export function RoleTabs({ value, onChange }) {
+  const { t } = useTranslation();
   return (
-    <div role="tablist" aria-label="Account type" className="mb-7 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+    <div role="tablist" aria-label={t('auth.accountType')} className="mb-7 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
       {ROLES.map(({ value: v, label, icon: Icon }) => (
         <button
           key={v}
@@ -26,7 +28,7 @@ export function RoleTabs({ value, onChange }) {
             value === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
           }`}
         >
-          <Icon size={16} /> {label}
+          <Icon size={16} /> {t(label)}
         </button>
       ))}
     </div>
@@ -34,9 +36,10 @@ export function RoleTabs({ value, onChange }) {
 }
 
 export function OrDivider() {
+  const { t } = useTranslation();
   return (
     <div className="my-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-slate-400">
-      <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
+      <span className="h-px flex-1 bg-slate-200" /> {t('common.or')} <span className="h-px flex-1 bg-slate-200" />
     </div>
   );
 }
@@ -48,6 +51,7 @@ export function OrDivider() {
 export function GoogleSignIn({ text = 'continue_with' }) {
   const { loginWithGoogle } = useAuth();
   const toast = useToast();
+  const { t, i18n } = useTranslation();
   const ref = useRef(null);
   const [width, setWidth] = useState(320);
 
@@ -60,7 +64,7 @@ export function GoogleSignIn({ text = 'continue_with' }) {
   const onSuccess = async ({ credential }) => {
     try {
       await loginWithGoogle(credential);
-      toast.success('Signed in with Google. Welcome!');
+      toast.success(t('auth.googleSuccess'));
     } catch (err) {
       toast.error(parseError(err).message);
     }
@@ -69,7 +73,7 @@ export function GoogleSignIn({ text = 'continue_with' }) {
   return (
     <>
       <div ref={ref} className="flex w-full justify-center">
-        <GoogleLogin onSuccess={onSuccess} onError={() => toast.error('Google sign-in was cancelled or failed.')} text={text} shape="pill" width={String(width)} />
+        <GoogleLogin key={i18n.language} locale={i18n.language} onSuccess={onSuccess} onError={() => toast.error(t('auth.googleFailed'))} text={text} shape="pill" width={String(width)} />
       </div>
       <OrDivider />
     </>

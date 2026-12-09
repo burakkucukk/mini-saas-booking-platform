@@ -1,19 +1,21 @@
 import { escapeHtml } from './receipt';
+import i18n, { currentLocale } from '../i18n';
 
-const money = (cents, currency) => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
-const longDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const money = (cents, currency) => new Intl.NumberFormat(currentLocale(), { style: 'currency', currency }).format(cents / 100);
+const longDate = (iso) => new Date(iso).toLocaleDateString(currentLocale(), { month: 'long', day: 'numeric', year: 'numeric' });
 
 /** Self-contained, print-friendly receipt for one subscription invoice. */
 export function buildInvoiceReceiptHtml(inv, businessName) {
+  const t = (key, opts) => i18n.t(key, opts);
   const rows = [
-    ['Invoice number', inv.invoiceNumber],
-    ['Date paid', longDate(inv.paidAt)],
-    ['Description', inv.description],
-    ['Payment method', inv.cardBrand ? `${inv.cardBrand} •••• ${inv.cardLast4}` : '—'],
-    ['Status', 'Paid'],
+    [t('invoiceReceipt.number'), inv.invoiceNumber],
+    [t('invoiceReceipt.datePaid'), longDate(inv.paidAt)],
+    [t('invoiceReceipt.description'), inv.description],
+    [t('invoiceReceipt.method'), inv.cardBrand ? `${inv.cardBrand} •••• ${inv.cardLast4}` : '—'],
+    [t('invoiceReceipt.status'), t('billing.paid')],
   ];
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Receipt ${escapeHtml(inv.invoiceNumber)}</title>
+<html lang="${currentLocale().slice(0, 2)}"><head><meta charset="utf-8"><title>${t('receipt.title')} ${escapeHtml(inv.invoiceNumber)}</title>
 <style>
   *{box-sizing:border-box} body{margin:0;padding:40px;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#0f172a;background:#fff}
   .sheet{max-width:560px;margin:0 auto}
@@ -28,11 +30,11 @@ export function buildInvoiceReceiptHtml(inv, businessName) {
   @media print{body{padding:0}}
 </style></head><body><div class="sheet">
   <div class="top">
-    <div><h1>Mini-SaaS</h1><div class="muted">Billed to ${escapeHtml(businessName)}</div></div>
-    <div class="ref">Receipt<strong>${escapeHtml(inv.invoiceNumber)}</strong></div>
+    <div><h1>Mini-SaaS</h1><div class="muted">${t('invoiceReceipt.billedTo', { name: escapeHtml(businessName) })}</div></div>
+    <div class="ref">${t('receipt.title')}<strong>${escapeHtml(inv.invoiceNumber)}</strong></div>
   </div>
   <table>${rows.map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`).join('')}</table>
-  <div class="total"><span>Total paid</span><strong>${escapeHtml(money(inv.amountCents, inv.currency))}</strong></div>
-  <p class="foot">This is a demo receipt from a sandbox checkout. No real charge was made.</p>
+  <div class="total"><span>${t('invoiceReceipt.totalPaid')}</span><strong>${escapeHtml(money(inv.amountCents, inv.currency))}</strong></div>
+  <p class="foot">${t('invoiceReceipt.footer')}</p>
 </div></body></html>`;
 }

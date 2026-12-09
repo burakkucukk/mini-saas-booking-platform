@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CalendarClock, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -9,6 +10,7 @@ const EMPTY_FORM = { name: '', title: '', isActive: true };
 
 function StaffModal({ open, member, onClose, onSaved, onLimit }) {
   const toast = useToast();
+  const { t } = useTranslation();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -29,7 +31,7 @@ function StaffModal({ open, member, onClose, onSaved, onLimit }) {
     try {
       if (editing) await api.put(`/business/staff/${member.id}`, form);
       else await api.post('/business/staff', form);
-      toast.success(editing ? 'Staff member updated.' : 'Staff member added.');
+      toast.success(editing ? t('staff.updated') : t('staff.added'));
       onSaved();
     } catch (err) {
       const { message, code, fields } = parseError(err);
@@ -42,23 +44,23 @@ function StaffModal({ open, member, onClose, onSaved, onLimit }) {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={editing ? 'Edit staff member' : 'Add a staff member'}>
+    <Modal open={open} onClose={onClose} title={editing ? t('staff.editTitle') : t('staff.addTitle')}>
       <form onSubmit={submit} className="space-y-4" noValidate>
-        <Input label="Full name" placeholder="e.g. Jordan Blake" value={form.name} onChange={set('name')} error={errors.name} autoFocus />
-        <Input label="Title" placeholder="e.g. Senior Barber" value={form.title} onChange={set('title')} error={errors.title} hint="Shown to clients when they choose who to book with." />
+        <Input label={t('booking.fullName')} placeholder={t('staff.namePlaceholder')} value={form.name} onChange={set('name')} error={errors.name} autoFocus />
+        <Input label={t('staff.titleLabel')} placeholder={t('staff.titlePlaceholder')} value={form.title} onChange={set('title')} error={errors.title} hint={t('staff.titleHint')} />
         <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 px-4 py-3">
           <div>
-            <p className="text-sm font-medium text-slate-900">Accepting bookings</p>
-            <p className="text-xs text-slate-500">Inactive members are hidden from the booking page.</p>
+            <p className="text-sm font-medium text-slate-900">{t('staff.accepting')}</p>
+            <p className="text-xs text-slate-500">{t('staff.acceptingHint')}</p>
           </div>
-          <Toggle checked={form.isActive} onChange={(isActive) => setForm((f) => ({ ...f, isActive }))} label="Accepting bookings" />
+          <Toggle checked={form.isActive} onChange={(isActive) => setForm((f) => ({ ...f, isActive }))} label={t('staff.accepting')} />
         </div>
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" loading={saving}>
-            {editing ? 'Save changes' : 'Add staff member'}
+            {editing ? t('common.saveChanges') : t('staff.add')}
           </Button>
         </div>
       </form>
@@ -87,6 +89,7 @@ function GridSkeleton() {
 
 export default function StaffPage() {
   const toast = useToast();
+  const { t } = useTranslation();
   const [staff, setStaff] = useState(null);
   const [modal, setModal] = useState({ open: false, member: null });
   const [toDelete, setToDelete] = useState(null);
@@ -110,7 +113,7 @@ export default function StaffPage() {
     setDeleting(true);
     try {
       const { data } = await api.delete(`/business/staff/${toDelete.id}`);
-      toast.success(data?.deactivated ? `${toDelete.name} has past appointments, so they were deactivated instead.` : 'Staff member removed.');
+      toast.success(data?.deactivated ? t('staff.deactivated', { name: toDelete.name }) : t('staff.removed'));
       load();
     } catch (err) {
       toast.error(parseError(err).message);
@@ -126,9 +129,9 @@ export default function StaffPage() {
   return (
     <>
       <PageHeader
-        title="Staff"
-        description="The people clients can book with. Each member has their own calendar and days off."
-        action={staff?.length > 0 && <Button icon={Plus} onClick={openAdd}>Add staff member</Button>}
+        title={t('staff.title')}
+        description={t('staff.description')}
+        action={staff?.length > 0 && <Button icon={Plus} onClick={openAdd}>{t('staff.add')}</Button>}
       />
 
       {limitMessage && <PlanLimitBanner message={limitMessage} onDismiss={() => setLimitMessage('')} />}
@@ -139,9 +142,9 @@ export default function StaffPage() {
         <Card>
           <EmptyState
             icon={Users}
-            title="No staff yet"
-            description="Add the people who take appointments so clients can choose who to book with."
-            action={<Button icon={Plus} onClick={openAdd}>Add your first staff member</Button>}
+            title={t('staff.emptyTitle')}
+            description={t('staff.emptyHint')}
+            action={<Button icon={Plus} onClick={openAdd}>{t('staff.addFirst')}</Button>}
           />
         </Card>
       ) : (
@@ -152,19 +155,19 @@ export default function StaffPage() {
                 <Avatar name={s.name} seed={s.id} size="lg" className={s.isActive ? '' : 'opacity-50 grayscale'} />
                 <div className="min-w-0 flex-1">
                   <p className={`truncate font-semibold ${s.isActive ? 'text-slate-900' : 'text-slate-500'}`}>{s.name}</p>
-                  <p className="truncate text-sm text-slate-500">{s.title || 'Team member'}</p>
+                  <p className="truncate text-sm text-slate-500">{s.title || t('staff.teamMember')}</p>
                 </div>
                 <div className="flex gap-0.5 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
                   <button
                     onClick={() => setModal({ open: true, member: s })}
-                    aria-label={`Edit ${s.name}`}
+                    aria-label={t('common.editItem', { name: s.name })}
                     className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600"
                   >
                     <Pencil size={16} />
                   </button>
                   <button
                     onClick={() => setToDelete(s)}
-                    aria-label={`Remove ${s.name}`}
+                    aria-label={t('staff.removeItem', { name: s.name })}
                     className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
                   >
                     <Trash2 size={16} />
@@ -172,9 +175,9 @@ export default function StaffPage() {
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Badge tone={s.isActive ? 'emerald' : 'slate'}>{s.isActive ? 'Active' : 'Inactive'}</Badge>
+                <Badge tone={s.isActive ? 'emerald' : 'slate'}>{s.isActive ? t('common.active') : t('common.inactive')}</Badge>
                 <Badge tone={s.upcomingAppointments ? 'indigo' : 'slate'}>
-                  <CalendarClock size={12} /> {s.upcomingAppointments} upcoming
+                  <CalendarClock size={12} /> {t('staff.upcomingCount', { count: s.upcomingAppointments })}
                 </Badge>
               </div>
             </Card>
@@ -198,13 +201,9 @@ export default function StaffPage() {
       />
       <ConfirmDialog
         open={Boolean(toDelete)}
-        title="Remove staff member?"
-        message={
-          toDelete
-            ? `${toDelete.name} will be removed. If they have past appointments they are deactivated instead, so your history stays intact. Members with upcoming appointments cannot be removed.`
-            : ''
-        }
-        confirmLabel="Remove"
+        title={t('staff.removeTitle')}
+        message={toDelete ? t('staff.removeMessage', { name: toDelete.name }) : ''}
+        confirmLabel={t('common.remove')}
         loading={deleting}
         onConfirm={confirmDelete}
         onClose={() => setToDelete(null)}

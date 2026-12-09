@@ -1,5 +1,7 @@
 // Calendar-date helpers. Dates travel as "YYYY-MM-DD" strings in the business time zone (Europe/Istanbul);
 // arithmetic goes through UTC so the browser's own time zone never shifts a day.
+import i18n, { currentLocale } from '../i18n';
+
 export const APP_TIME_ZONE = 'Europe/Istanbul';
 
 const MS_PER_DAY = 86400000;
@@ -48,7 +50,7 @@ export function monthWeeks(str) {
   return weeks;
 }
 
-const fmt = (str, options) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options }).format(toUtc(str));
+const fmt = (str, options) => new Intl.DateTimeFormat(currentLocale(), { timeZone: 'UTC', ...options }).format(toUtc(str));
 
 export const formatWeekday = (str, style = 'short') => fmt(str, { weekday: style });
 export const formatDayNumber = (str) => String(Number(str.slice(8)));
@@ -63,24 +65,26 @@ export function periodLabel(view, date) {
   const start = startOfWeek(date);
   const end = addDays(start, 6);
   const sameMonth = start.slice(0, 7) === end.slice(0, 7);
-  return `${formatDateShort(start)} – ${sameMonth ? formatDayNumber(end) : formatDateShort(end)}, ${end.slice(0, 4)}`;
+  const range = `${formatDateShort(start)} – ${sameMonth ? formatDayNumber(end) : formatDateShort(end)}`;
+  return currentLocale() === 'tr-TR' ? `${range} ${end.slice(0, 4)}` : `${range}, ${end.slice(0, 4)}`;
 }
 
 /** ISO timestamp -> "Mar 4, 2026 · 10:30 AM" in the business time zone. */
 export function formatDateTime(iso) {
   const d = new Date(iso);
-  const date = d.toLocaleDateString('en-US', { timeZone: APP_TIME_ZONE, month: 'short', day: 'numeric', year: 'numeric' });
-  const time = d.toLocaleTimeString('en-US', { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
+  const date = d.toLocaleDateString(currentLocale(), { timeZone: APP_TIME_ZONE, month: 'short', day: 'numeric', year: 'numeric' });
+  const time = d.toLocaleTimeString(currentLocale(), { timeZone: APP_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
   return `${date} · ${time}`;
 }
 
 export function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('en-US', { timeZone: APP_TIME_ZONE, month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(currentLocale(), { timeZone: APP_TIME_ZONE, month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/** "14:30" -> "2:30 PM". */
+/** "14:30" -> "2:30 PM" in English, kept 24-hour ("14:30") in Turkish. */
 export function formatClock(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);
+  if (currentLocale() === 'tr-TR') return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
@@ -92,11 +96,11 @@ export const toMin = (hhmm) => {
 /** Relative time for feeds: "Just now", "5m ago", "2h ago", "3d ago", then a short date. */
 export function timeAgo(iso, now = Date.now()) {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60000);
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1) return i18n.t('time.justNow');
+  if (minutes < 60) return i18n.t('time.minutesAgo', { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return i18n.t('time.hoursAgo', { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return i18n.t('time.daysAgo', { count: days });
   return formatDate(iso);
 }

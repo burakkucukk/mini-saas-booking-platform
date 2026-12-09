@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api, { parseError } from '../api/client';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
@@ -9,6 +10,7 @@ const FavoritesContext = createContext({ isFavorite: () => false, toggle: async 
 export function FavoritesProvider({ children }) {
   const { isCustomer } = useAuth();
   const toast = useToast();
+  const { t } = useTranslation();
   const [ids, setIds] = useState(() => new Set());
 
   useEffect(() => {
@@ -40,13 +42,13 @@ export function FavoritesProvider({ children }) {
       try {
         if (wasFavorite) await api.delete(`/customer/favorites/${business.id}`);
         else await api.post(`/customer/favorites/${business.id}`);
-        toast.success(wasFavorite ? `Removed ${business.name} from favorites.` : `Saved ${business.name} to favorites.`);
+        toast.success(wasFavorite ? t('favorites.removed', { name: business.name }) : t('favorites.saved', { name: business.name }));
       } catch (err) {
         apply(wasFavorite);
         toast.error(parseError(err).message);
       }
     },
-    [ids, toast]
+    [ids, toast, t]
   );
 
   const value = useMemo(() => ({ enabled: isCustomer, isFavorite: (id) => ids.has(id), toggle, ids }), [isCustomer, ids, toggle]);

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Building2, CalendarCheck, Crown, DollarSign, Users } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Card, PageHeader, Skeleton } from '../../components/ui';
 import { AXIS_PROPS, CHART_COLORS, ChartCard, ChartTooltip } from '../../components/charts/ChartParts';
+import { currencyFormatter } from '../../utils/format';
+import { currentLocale } from '../../i18n';
 
 const TONES = {
   indigo: 'bg-indigo-50 text-indigo-600',
@@ -13,8 +16,7 @@ const TONES = {
   slate: 'bg-slate-100 text-slate-600',
 };
 
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const shortDate = (str) => new Date(`${str}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const shortDate = (str) => new Date(`${str}T00:00:00Z`).toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 function Kpi({ icon: Icon, label, value, hint, tone, loading }) {
   return (
@@ -30,10 +32,9 @@ function Kpi({ icon: Icon, label, value, hint, tone, loading }) {
 }
 
 const PLAN_COLORS = { free: CHART_COLORS.slate, pro: CHART_COLORS.indigo };
-const PLAN_LABELS = { free: 'Free', pro: 'Pro' };
-
 export default function OverviewPage() {
   const toast = useToast();
+  const { t } = useTranslation();
   const [data, setData] = useState(null);
 
   useEffect(() => {
@@ -44,24 +45,24 @@ export default function OverviewPage() {
   }, [toast]);
 
   const loading = !data;
-  const plans = data?.planDistribution.map((p) => ({ ...p, name: PLAN_LABELS[p.plan] }));
+  const plans = data?.planDistribution.map((p) => ({ ...p, name: t(`plans.${p.plan}`) }));
   const noBusinesses = data && data.totalBusinesses === 0;
   const noVolume = data && !data.bookingVolume.some((d) => d.bookings > 0);
 
   return (
     <>
-      <PageHeader title="Platform Overview" description="Health of the whole platform at a glance." />
+      <PageHeader title={t('superAdmin.overviewTitle')} description={t('superAdmin.overviewDescription')} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <Kpi icon={Building2} tone="indigo" label="Total Businesses" value={data?.totalBusinesses} hint={data && `${data.activeBusinesses} active · ${data.suspendedBusinesses} suspended`} loading={loading} />
-        <Kpi icon={Crown} tone="amber" label="Active Pro Plans" value={data?.activeProBusinesses} loading={loading} />
-        <Kpi icon={DollarSign} tone="emerald" label="Estimated MRR" value={data && usd.format(data.estimatedMRR)} hint="Active Pro × $29" loading={loading} />
-        <Kpi icon={Users} tone="slate" label="Total Customers" value={data?.totalCustomers} loading={loading} />
-        <Kpi icon={CalendarCheck} tone="indigo" label="Total Bookings" value={data?.totalAppointments} loading={loading} />
+        <Kpi icon={Building2} tone="indigo" label={t('superAdmin.totalBusinesses')} value={data?.totalBusinesses} hint={data && t('superAdmin.activeSuspended', { active: data.activeBusinesses, suspended: data.suspendedBusinesses })} loading={loading} />
+        <Kpi icon={Crown} tone="amber" label={t('superAdmin.activePro')} value={data?.activeProBusinesses} loading={loading} />
+        <Kpi icon={DollarSign} tone="emerald" label={t('superAdmin.mrr')} value={data && currencyFormatter('USD', 0).format(data.estimatedMRR)} hint={t('superAdmin.mrrHint')} loading={loading} />
+        <Kpi icon={Users} tone="slate" label={t('superAdmin.totalCustomers')} value={data?.totalCustomers} loading={loading} />
+        <Kpi icon={CalendarCheck} tone="indigo" label={t('superAdmin.totalBookings')} value={data?.totalAppointments} loading={loading} />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <ChartCard title="Plan Distribution" subtitle="Businesses by subscription plan" loading={loading} empty={noBusinesses && { title: 'No businesses yet', description: 'Plans will appear once businesses sign up.' }} height={280}>
+        <ChartCard title={t('superAdmin.planDistribution')} subtitle={t('superAdmin.planDistributionSub')} loading={loading} empty={noBusinesses && { title: t('superAdmin.noBusinessesYet'), description: t('superAdmin.noBusinessesYetHint') }} height={280}>
           <div className="flex h-full flex-col">
             <div className="min-h-0 flex-1">
               <ResponsiveContainer width="100%" height="100%">
@@ -86,7 +87,7 @@ export default function OverviewPage() {
           </div>
         </ChartCard>
 
-        <ChartCard className="lg:col-span-2" title="Platform Booking Volume" subtitle="Appointments per day, last 30 days (cancelled excluded)" loading={loading} empty={noVolume && { title: 'No bookings in the last 30 days', description: 'Booking volume will show up here.' }} height={280}>
+        <ChartCard className="lg:col-span-2" title={t('superAdmin.volumeTitle')} subtitle={t('superAdmin.volumeSubtitle')} loading={loading} empty={noVolume && { title: t('superAdmin.noVolumeTitle'), description: t('superAdmin.noVolumeHint') }} height={280}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data?.bookingVolume} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
               <defs>
@@ -99,7 +100,7 @@ export default function OverviewPage() {
               <XAxis dataKey="date" tickFormatter={shortDate} minTickGap={28} {...AXIS_PROPS} />
               <YAxis allowDecimals={false} {...AXIS_PROPS} />
               <Tooltip content={<ChartTooltip labelFormatter={shortDate} />} />
-              <Area type="monotone" dataKey="bookings" name="Bookings" stroke={CHART_COLORS.indigo} strokeWidth={2} fill="url(#volFill)" />
+              <Area type="monotone" dataKey="bookings" name={t('analytics.bookings')} stroke={CHART_COLORS.indigo} strokeWidth={2} fill="url(#volFill)" />
             </AreaChart>
           </ResponsiveContainer>
         </ChartCard>

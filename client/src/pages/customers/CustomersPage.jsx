@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Search, Users } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Avatar, Card, Drawer, EmptyState, PageHeader, Skeleton } from '../../components/ui';
@@ -31,6 +32,7 @@ function useDebounced(value, delay = 300) {
 
 export default function CustomersPage() {
   const toast = useToast();
+  const { t } = useTranslation();
   const isDesktop = useIsDesktop();
   const [search, setSearch] = useState('');
   const term = useDebounced(search.trim());
@@ -84,7 +86,7 @@ export default function CustomersPage() {
 
   return (
     <>
-      <PageHeader title="Customers" description="Everyone who has booked with you, grouped by phone number." />
+      <PageHeader title={t('customers.title')} description={t('customers.description')} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
         <Card className="overflow-hidden border-slate-200/80">
@@ -95,8 +97,8 @@ export default function CustomersPage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or phone…"
-                aria-label="Search customers"
+                placeholder={t('customers.searchPlaceholder')}
+                aria-label={t('customers.searchLabel')}
                 className="block w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -111,18 +113,18 @@ export default function CustomersPage() {
           ) : customers.length === 0 ? (
             <EmptyState
               icon={Users}
-              title={term ? 'No matching customers' : 'No customers yet'}
-              description={term ? 'Try a different name or phone number.' : 'Clients appear here automatically after their first booking.'}
+              title={term ? t('customers.noMatchTitle') : t('customers.emptyTitle')}
+              description={term ? t('customers.noMatchHint') : t('customers.emptyHint')}
             />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[34rem] text-left text-sm">
                 <thead className="bg-slate-50/70 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-4 py-2.5">Customer</th>
-                    <th className="px-4 py-2.5">Last visit</th>
-                    <th className="px-4 py-2.5">Upcoming</th>
-                    <th className="px-4 py-2.5 text-right">Bookings</th>
+                    <th className="px-4 py-2.5">{t('customers.customer')}</th>
+                    <th className="px-4 py-2.5">{t('customers.lastVisit')}</th>
+                    <th className="px-4 py-2.5">{t('customers.upcoming')}</th>
+                    <th className="px-4 py-2.5 text-right">{t('customers.bookings')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -169,14 +171,14 @@ export default function CustomersPage() {
             {selected ? (
               <CustomerDetail customer={selected} history={history} />
             ) : (
-              <EmptyState icon={Users} title="Select a customer" description="Pick someone from the list to see their history, spend and notes." />
+              <EmptyState icon={Users} title={t('customers.selectTitle')} description={t('customers.selectHint')} />
             )}
           </Card>
         </div>
       </div>
 
       {/* Mobile: the same detail in a drawer. */}
-      <Drawer open={mobileOpen && !isDesktop && Boolean(selected)} onClose={() => setMobileOpen(false)} title="Customer details">
+      <Drawer open={mobileOpen && !isDesktop && Boolean(selected)} onClose={() => setMobileOpen(false)} title={t('customers.detailsTitle')}>
         {selected && <CustomerDetail customer={selected} history={history} />}
       </Drawer>
     </>

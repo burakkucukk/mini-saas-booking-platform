@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, Briefcase, CalendarCheck, CalendarClock, CalendarDays, Wallet } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -18,6 +19,7 @@ const TONES = {
 };
 
 function Kpi({ icon: Icon, label, children, tone, loading, to }) {
+  const { t } = useTranslation();
   return (
     <Card className="border-slate-200/80 p-5">
       <div className="flex items-start justify-between">
@@ -25,7 +27,7 @@ function Kpi({ icon: Icon, label, children, tone, loading, to }) {
           <Icon size={20} />
         </div>
         {to && (
-          <Link to={to} aria-label={`Go to ${label}`} className="rounded text-slate-400 hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <Link to={to} aria-label={t('dashboard.goTo', { label })} className="rounded text-slate-400 hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
             <ArrowRight size={18} />
           </Link>
         )}
@@ -67,6 +69,7 @@ function UpcomingList({ items }) {
 export default function DashboardPage() {
   const { user, business } = useAuth();
   const toast = useToast();
+  const { t } = useTranslation();
   const [data, setData] = useState(null);
 
   useEffect(() => {
@@ -80,30 +83,30 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Welcome, ${greetingName(user.name)}`} description={`Here is an overview of ${business.name}.`} />
+      <PageHeader title={t('dashboard.welcome', { name: greetingName(user.name) })} description={t('dashboard.overview', { name: business.name })} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon={CalendarDays} label="Today's Appointments" tone="indigo" loading={loading} to="/dashboard/appointments?view=day">
+        <Kpi icon={CalendarDays} label={t('dashboard.today')} tone="indigo" loading={loading} to="/dashboard/appointments?view=day">
           {data?.todayCount}
         </Kpi>
-        <Kpi icon={CalendarClock} label="Upcoming Appointments" tone="slate" loading={loading} to="/dashboard/appointments?view=week">
+        <Kpi icon={CalendarClock} label={t('dashboard.upcoming')} tone="slate" loading={loading} to="/dashboard/appointments?view=week">
           {data?.upcomingCount}
         </Kpi>
-        <Kpi icon={Wallet} label="This Month Revenue" tone="emerald" loading={loading}>
+        <Kpi icon={Wallet} label={t('dashboard.monthRevenue')} tone="emerald" loading={loading}>
           {formatPrice(data?.monthRevenue ?? 0)}
         </Kpi>
-        <Kpi icon={Briefcase} label="Active Services & Staff" tone="amber" loading={loading} to="/dashboard/services">
+        <Kpi icon={Briefcase} label={t('dashboard.servicesStaff')} tone="amber" loading={loading} to="/dashboard/services">
           {data?.activeServices}
-          <span className="text-base font-medium text-slate-400"> services · </span>{data?.activeStaff}
-          <span className="text-base font-medium text-slate-400"> staff</span>
+          <span className="text-base font-medium text-slate-400"> {t('dashboard.servicesLower')} · </span>{data?.activeStaff}
+          <span className="text-base font-medium text-slate-400"> {t('dashboard.staffLower')}</span>
         </Kpi>
       </div>
 
       <Card className="mt-6 overflow-hidden border-slate-200/80">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="font-semibold text-slate-900">Upcoming Appointments</h2>
+          <h2 className="font-semibold text-slate-900">{t('dashboard.upcoming')}</h2>
           <Link to="/dashboard/appointments" className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700">
-            View calendar <ArrowRight size={14} />
+            {t('dashboard.viewCalendar')} <ArrowRight size={14} />
           </Link>
         </div>
         {loading ? (
@@ -115,11 +118,11 @@ export default function DashboardPage() {
         ) : data.upcoming.length === 0 ? (
           <EmptyState
             icon={CalendarCheck}
-            title="No upcoming appointments"
-            description="New bookings from your booking page and walk-ins will show up here."
+            title={t('dashboard.emptyTitle')}
+            description={t('dashboard.emptyHint')}
             action={
               <Link to="/dashboard/appointments">
-                <Button variant="secondary">Open calendar</Button>
+                <Button variant="secondary">{t('dashboard.openCalendar')}</Button>
               </Link>
             }
           />
@@ -134,9 +137,9 @@ export default function DashboardPage() {
 
       {!loading && data.activeServices === 0 && (
         <Card className="mt-6 border-indigo-100 bg-indigo-50/50 p-5 text-sm text-indigo-900">
-          <strong className="font-semibold">Next step:</strong> add your first service so clients have something to book.{' '}
+          <strong className="font-semibold">{t('dashboard.nextStep')}</strong> {t('dashboard.nextStepText')}{' '}
           <Link to="/dashboard/services" className="font-semibold underline">
-            Add a service
+            {t('dashboard.addService')}
           </Link>
         </Card>
       )}

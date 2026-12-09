@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { MapPin, Navigation, Star } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import FavoriteButton from '../../components/FavoriteButton';
 import { categoryMeta } from '../../utils/categories';
-
-const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
+import { currencyFormatter } from '../../utils/format';
 
 export default function BusinessCard({ business: b }) {
+  const { t } = useTranslation();
   const meta = categoryMeta(b.category);
   const Icon = meta.icon;
   const accent = b.accentColor || '#4f46e5';
@@ -30,7 +31,7 @@ export default function BusinessCard({ business: b }) {
               <span className="font-normal text-slate-400">({b.reviewCount})</span>
             </>
           ) : (
-            <span className="text-emerald-600">New</span>
+            <span className="text-emerald-600">{t('explore.newBadge')}</span>
           )}
         </span>
       </Link>
@@ -41,7 +42,7 @@ export default function BusinessCard({ business: b }) {
           <h3 className="line-clamp-2 text-base font-semibold leading-snug tracking-tight text-slate-900">{b.name}</h3>
           {b.distanceKm != null && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
-              <Navigation size={11} /> {b.distanceKm} km away
+              <Navigation size={11} /> {t('explore.kmAway', { distance: b.distanceKm })}
             </span>
           )}
         </div>
@@ -56,19 +57,19 @@ export default function BusinessCard({ business: b }) {
           <div className="text-sm">
             {b.startingPrice != null ? (
               <span className="text-slate-500">
-                From <span className="font-semibold text-emerald-600">{price.format(b.startingPrice).replace(/ /g, ' ')}</span>
+                {t('explore.from')} <span className="font-semibold text-emerald-600">{currencyFormatter('TRY', 0).format(b.startingPrice).replace(/\u00a0/g, ' ')}</span>
               </span>
             ) : (
-              <span className="text-slate-400">No services yet</span>
+              <span className="text-slate-400">{t('explore.noServicesYet')}</span>
             )}
-            {b.serviceCount > 0 && <span className="ml-1.5 text-xs text-slate-400">· {b.serviceCount} services</span>}
+            {b.serviceCount > 0 && <span className="ml-1.5 text-xs text-slate-400">· {t(b.serviceCount === 1 ? 'explore.serviceCountOne' : 'explore.serviceCountMany', { count: b.serviceCount })}</span>}
           </div>
           <Link
             to={`/book/${b.slug}`}
             style={{ backgroundColor: accent }}
             className="rounded-lg px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
           >
-            Book Appointment
+            {t('explore.bookAppointment')}
           </Link>
         </div>
       </div>

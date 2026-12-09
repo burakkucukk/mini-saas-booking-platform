@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { CalendarCheck, CalendarX, Compass, Heart, History, MapPin, Star } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -18,14 +19,15 @@ import RescheduleModal from './RescheduleModal';
 import ReviewModal from './ReviewModal';
 
 const TABS = [
-  { id: 'upcoming', label: 'Upcoming', icon: CalendarCheck },
-  { id: 'past', label: 'Past', icon: History },
-  { id: 'favorites', label: 'Favorites', icon: Heart },
+  { id: 'upcoming', label: 'account.upcoming', icon: CalendarCheck },
+  { id: 'past', label: 'account.past', icon: History },
+  { id: 'favorites', label: 'account.favorites', icon: Heart },
 ];
 
 function ListSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading">
+    <div className="space-y-4" aria-busy="true" aria-label={t('common.loading')}>
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} className="h-44 rounded-2xl" />
       ))}
@@ -34,6 +36,7 @@ function ListSkeleton() {
 }
 
 function FavoriteCard({ business: b }) {
+  const { t } = useTranslation();
   const meta = categoryMeta(b.category);
   const Icon = meta.icon;
   const accent = b.accentColor || '#4f46e5';
@@ -65,12 +68,12 @@ function FavoriteCard({ business: b }) {
                 <Star size={13} className="fill-amber-400 text-amber-400" /> {b.avgRating.toFixed(1)} <span className="font-normal text-slate-400">({b.reviewCount})</span>
               </span>
             ) : (
-              <span className="font-medium text-emerald-600">New</span>
+              <span className="font-medium text-emerald-600">{t('explore.newBadge')}</span>
             )}
-            {b.startingPrice != null && <span className="ml-2">from {formatPrice(b.startingPrice)}</span>}
+            {b.startingPrice != null && <span className="ml-2">{t('explore.fromLower')} {formatPrice(b.startingPrice)}</span>}
           </span>
           <Link to={`/book/${b.slug}`} style={{ backgroundColor: accent }} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110">
-            Book
+            {t('account.book')}
           </Link>
         </div>
       </div>
@@ -81,6 +84,7 @@ function FavoriteCard({ business: b }) {
 export default function MyAppointmentsPage() {
   const { user } = useAuth();
   const toast = useToast();
+  const { t } = useTranslation();
   const { isFavorite } = useFavorites();
   const [tab, setTab] = useState('upcoming');
   const [appointments, setAppointments] = useState(null);
@@ -125,7 +129,7 @@ export default function MyAppointmentsPage() {
     try {
       const { data } = await api.patch(`/customer/appointments/${cancelling.id}/cancel`);
       replace(data.appointment);
-      toast.success('Appointment cancelled.');
+      toast.success(t('account.cancelledToast'));
       setCancelling(null);
     } catch (err) {
       toast.error(parseError(err).message);
@@ -143,11 +147,11 @@ export default function MyAppointmentsPage() {
     <Card>
       <EmptyState
         icon={CalendarX}
-        title="No upcoming appointments"
-        description="Find a barber, clinic or studio near you and book your next visit in a few taps."
+        title={t('account.emptyUpcomingTitle')}
+        description={t('account.emptyUpcomingHint')}
         action={
           <Link to="/" className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
-            <Compass size={16} /> Explore businesses
+            <Compass size={16} /> {t('account.exploreBusinesses')}
           </Link>
         }
       />
@@ -161,14 +165,14 @@ export default function MyAppointmentsPage() {
         <header className="mb-6 flex items-center gap-4">
           <UserAvatar user={user} size="lg" />
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900">My Bookings</h1>
+            <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900">{t('nav.myBookings')}</h1>
             <p className="truncate text-sm text-slate-500">
               {user.name} · {user.email}
             </p>
           </div>
         </header>
 
-        <div role="tablist" aria-label="My bookings" className="mb-6 flex gap-1 rounded-xl bg-slate-200/60 p-1">
+        <div role="tablist" aria-label={t('nav.myBookings')} className="mb-6 flex gap-1 rounded-xl bg-slate-200/60 p-1">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -179,7 +183,7 @@ export default function MyAppointmentsPage() {
                 tab === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
-              <Icon size={16} /> {label}
+              <Icon size={16} /> {t(label)}
               {!loading && <span className={`rounded-full px-1.5 text-xs ${tab === id ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200 text-slate-500'}`}>{counts[id]}</span>}
             </button>
           ))}
@@ -190,7 +194,7 @@ export default function MyAppointmentsPage() {
         ) : tab === 'favorites' ? (
           visibleFavorites.length === 0 ? (
             <Card>
-              <EmptyState icon={Heart} title="No favorites yet" description="Tap the heart on any business to save it here for quick booking." action={<Link to="/" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Explore businesses</Link>} />
+              <EmptyState icon={Heart} title={t('account.emptyFavoritesTitle')} description={t('account.emptyFavoritesHint')} action={<Link to="/" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">{t('account.exploreBusinesses')}</Link>} />
             </Card>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -208,7 +212,7 @@ export default function MyAppointmentsPage() {
                 ? emptyUpcoming
                 : (
                   <Card>
-                    <EmptyState icon={History} title="No past appointments" description="Completed and cancelled appointments will show up here." />
+                    <EmptyState icon={History} title={t('account.emptyPastTitle')} description={t('account.emptyPastHint')} />
                   </Card>
                 )
               : (tab === 'upcoming' ? upcoming : past).map((a) => (
@@ -224,7 +228,7 @@ export default function MyAppointmentsPage() {
                   />
                 ))}
             {tab === 'upcoming' && upcoming.length > 0 && (
-              <p className="px-1 text-center text-xs text-slate-400">You can cancel or reschedule free of charge up to 2 hours before an appointment starts.</p>
+              <p className="px-1 text-center text-xs text-slate-400">{t('account.policyNote')}</p>
             )}
           </div>
         )}
@@ -232,9 +236,9 @@ export default function MyAppointmentsPage() {
 
       <ConfirmDialog
         open={Boolean(cancelling)}
-        title="Cancel appointment?"
-        message={cancelling && `${cancelling.service.title} at ${cancelling.business.name} on ${formatDateLong(cancelling.date)} at ${formatClock(cancelling.startTime)} will be cancelled and the time slot released.`}
-        confirmLabel="Yes, cancel it"
+        title={t('account.cancelTitle')}
+        message={cancelling && t('account.cancelMessage', { service: cancelling.service.title, business: cancelling.business.name, date: formatDateLong(cancelling.date), time: formatClock(cancelling.startTime) })}
+        confirmLabel={t('account.cancelConfirm')}
         loading={cancelBusy}
         onConfirm={confirmCancel}
         onClose={() => !cancelBusy && setCancelling(null)}

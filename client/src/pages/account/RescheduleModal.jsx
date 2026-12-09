@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarX } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { Button, Modal, Select, Skeleton } from '../../components/ui';
@@ -12,6 +13,7 @@ const ANY = 'any';
 /** Moves an upcoming appointment: pick a new date and a free 30-minute slot. The server re-checks everything atomically. */
 export default function RescheduleModal({ appointment: a, onClose, onDone }) {
   const toast = useToast();
+  const { t } = useTranslation();
   const days = useMemo(() => Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(todayStr(), i)), []);
   const [date, setDate] = useState(a.date >= days[0] ? a.date : days[0]);
   const [time, setTime] = useState(null);
@@ -59,7 +61,7 @@ export default function RescheduleModal({ appointment: a, onClose, onDone }) {
         time,
         staffId: staffChoice === SAME ? undefined : staffChoice,
       });
-      toast.success('Appointment rescheduled.');
+      toast.success(t('reschedule.done'));
       onDone(data.appointment);
     } catch (err) {
       const { status, message } = parseError(err);
@@ -75,15 +77,15 @@ export default function RescheduleModal({ appointment: a, onClose, onDone }) {
   };
 
   return (
-    <Modal open onClose={onClose} title="Reschedule appointment">
+    <Modal open onClose={onClose} title={t('reschedule.title')}>
       <p className="-mt-2 mb-4 text-sm text-slate-500">
-        {a.service.title} at <span className="font-medium text-slate-700">{a.business.name}</span> · currently {formatDateLong(a.date)}, {formatClock(a.startTime)}
+        {a.service.title} {t('reschedule.at')} <span className="font-medium text-slate-700">{a.business.name}</span> · {t('reschedule.currently')} {formatDateLong(a.date)}, {formatClock(a.startTime)}
       </p>
 
       {staff.length > 1 && (
-        <Select label="Specialist" value={staffChoice} onChange={(e) => { setStaffChoice(e.target.value === SAME || e.target.value === ANY ? e.target.value : Number(e.target.value)); setTime(null); }} fieldClassName="mb-4">
-          <option value={SAME}>Same specialist ({a.staff.name})</option>
-          <option value={ANY}>Any available</option>
+        <Select label={t('booking.specialist')} value={staffChoice} onChange={(e) => { setStaffChoice(e.target.value === SAME || e.target.value === ANY ? e.target.value : Number(e.target.value)); setTime(null); }} fieldClassName="mb-4">
+          <option value={SAME}>{t('reschedule.sameSpecialist', { name: a.staff.name })}</option>
+          <option value={ANY}>{t('booking.anyAvailableLower')}</option>
           {staff
             .filter((s) => s.id !== a.staff.id)
             .map((s) => (
@@ -94,8 +96,8 @@ export default function RescheduleModal({ appointment: a, onClose, onDone }) {
         </Select>
       )}
 
-      <p className="mb-2 text-sm font-semibold text-slate-700">New date</p>
-      <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-2" role="listbox" aria-label="New date">
+      <p className="mb-2 text-sm font-semibold text-slate-700">{t('reschedule.newDate')}</p>
+      <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-2" role="listbox" aria-label={t('reschedule.newDate')}>
         {days.map((d) => (
           <button
             key={d}
@@ -113,7 +115,7 @@ export default function RescheduleModal({ appointment: a, onClose, onDone }) {
         ))}
       </div>
 
-      <p className="mb-2 mt-4 text-sm font-semibold text-slate-700">Available times · {formatDateLong(date)}</p>
+      <p className="mb-2 mt-4 text-sm font-semibold text-slate-700">{t('booking.availableTimes')} · {formatDateLong(date)}</p>
       {slots === null ? (
         <div className="grid grid-cols-4 gap-2">
           {Array.from({ length: 8 }, (_, i) => (
@@ -123,11 +125,11 @@ export default function RescheduleModal({ appointment: a, onClose, onDone }) {
       ) : slots.length === 0 ? (
         <div className="flex flex-col items-center rounded-xl bg-slate-50 px-4 py-6 text-center">
           <CalendarX size={22} className="text-slate-400" />
-          <p className="mt-2 text-sm font-medium text-slate-700">No available times</p>
-          <p className="text-xs text-slate-500">Try another date or specialist.</p>
+          <p className="mt-2 text-sm font-medium text-slate-700">{t('booking.noTimesTitle')}</p>
+          <p className="text-xs text-slate-500">{t('reschedule.noTimesHint')}</p>
         </div>
       ) : (
-        <div className="grid max-h-44 grid-cols-4 gap-2 overflow-y-auto pr-1" role="listbox" aria-label="New time">
+        <div className="grid max-h-44 grid-cols-4 gap-2 overflow-y-auto pr-1" role="listbox" aria-label={t('reschedule.newTime')}>
           {slots.map((s) => (
             <button
               key={s}
@@ -147,10 +149,10 @@ export default function RescheduleModal({ appointment: a, onClose, onDone }) {
 
       <div className="mt-6 flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose} disabled={saving}>
-          Keep current time
+          {t('reschedule.keep')}
         </Button>
         <Button onClick={submit} loading={saving} disabled={!time}>
-          Confirm new time
+          {t('reschedule.confirm')}
         </Button>
       </div>
     </Modal>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Eye, EyeOff, Loader2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const BUTTON_VARIANTS = {
   primary: 'bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500 shadow-sm',
@@ -55,6 +56,7 @@ export function Input({ label, error, hint, className = '', fieldClassName = '',
 
 /** Password field with a show / hide toggle inside the input. */
 export function PasswordInput({ label, error, hint, className = '', fieldClassName = '', ...props }) {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   return (
     <Field label={label} error={error} hint={hint} className={fieldClassName}>
@@ -72,7 +74,7 @@ export function PasswordInput({ label, error, hint, className = '', fieldClassNa
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
-            aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-label={visible ? t('common.hidePassword') : t('common.showPassword')}
             aria-pressed={visible}
             className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-400 transition hover:text-slate-600 focus:outline-none focus-visible:text-indigo-600 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
           >
@@ -118,6 +120,7 @@ export function PageHeader({ title, description, action }) {
 }
 
 export function Modal({ open, onClose, title, children }) {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -132,7 +135,7 @@ export function Modal({ open, onClose, title, children }) {
       <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl sm:rounded-2xl">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <button onClick={onClose} aria-label={t('common.close')} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
             <X size={18} />
           </button>
         </div>
@@ -142,16 +145,17 @@ export function Modal({ open, onClose, title, children }) {
   );
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', loading, onConfirm, onClose }) {
+export function ConfirmDialog({ open, title, message, confirmLabel, loading, onConfirm, onClose }) {
+  const { t } = useTranslation();
   return (
     <Modal open={open} onClose={onClose} title={title}>
       <p className="text-sm text-slate-600">{message}</p>
       <div className="mt-6 flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose} disabled={loading}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button variant="danger" onClick={onConfirm} loading={loading}>
-          {confirmLabel}
+          {confirmLabel || t('common.delete')}
         </Button>
       </div>
     </Modal>
@@ -251,6 +255,7 @@ export function Select({ label, error, hint, fieldClassName = '', children, ...p
 
 /** Side panel that slides in from the right (full-width sheet on small screens). */
 export function Drawer({ open, onClose, title, children, footer }) {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -265,7 +270,7 @@ export function Drawer({ open, onClose, title, children, footer }) {
       <aside className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <button onClick={onClose} aria-label={t('common.close')} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
             <X size={18} />
           </button>
         </div>

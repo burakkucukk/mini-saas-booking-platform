@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MessageSquareReply, MessageSquareText, Pencil, Star } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -6,12 +7,13 @@ import { Button, Card, EmptyState, PageHeader, Skeleton } from '../../components
 import { RatingSummary, ReviewItem } from '../../components/reviews/ReviewParts';
 
 const FILTERS = [
-  { id: 'all', label: 'All reviews' },
-  { id: 'unanswered', label: 'Unanswered' },
+  { id: 'all', label: 'reviews.allReviews' },
+  { id: 'unanswered', label: 'reviews.unanswered' },
 ];
 
 function ReplyEditor({ review, onSaved }) {
   const toast = useToast();
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(review.ownerReply || '');
   const [error, setError] = useState('');
@@ -20,7 +22,7 @@ function ReplyEditor({ review, onSaved }) {
   const save = async (e) => {
     e.preventDefault();
     if (!text.trim()) {
-      setError('Write a reply before saving.');
+      setError(t('reviews.writeReply'));
       return;
     }
     setSaving(true);
@@ -29,7 +31,7 @@ function ReplyEditor({ review, onSaved }) {
       const { data } = await api.patch(`/business/reviews/${review.id}/reply`, { reply: text });
       onSaved(data.review);
       setEditing(false);
-      toast.success(review.ownerReply ? 'Reply updated.' : 'Reply published.');
+      toast.success(review.ownerReply ? t('reviews.replyUpdated') : t('reviews.replyPublished'));
     } catch (err) {
       const { message, fields } = parseError(err);
       setError(fields.reply || message);
@@ -42,14 +44,14 @@ function ReplyEditor({ review, onSaved }) {
   if (!editing) {
     return (
       <Button variant="secondary" icon={review.ownerReply ? Pencil : MessageSquareReply} className="mt-3 px-3 py-2" onClick={() => { setText(review.ownerReply || ''); setEditing(true); }}>
-        {review.ownerReply ? 'Edit Reply' : 'Reply'}
+        {review.ownerReply ? t('reviews.editReply') : t('reviews.reply')}
       </Button>
     );
   }
   return (
     <form onSubmit={save} className="mt-3" noValidate>
       <label htmlFor={`reply-${review.id}`} className="sr-only">
-        Your reply
+        {t('reviews.yourReply')}
       </label>
       <textarea
         id={`reply-${review.id}`}
@@ -58,7 +60,7 @@ function ReplyEditor({ review, onSaved }) {
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Thank the customer or address their feedback…"
+        placeholder={t('reviews.replyPlaceholder')}
         className="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
       />
       {error && <p className="mt-1 text-xs font-medium text-rose-600">{error}</p>}
@@ -66,10 +68,10 @@ function ReplyEditor({ review, onSaved }) {
         <span className="text-xs text-slate-400">{text.length}/1000</span>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" className="px-3 py-2" onClick={() => setEditing(false)} disabled={saving}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" className="px-3 py-2" loading={saving}>
-            {review.ownerReply ? 'Save reply' : 'Publish reply'}
+            {review.ownerReply ? t('reviews.saveReply') : t('reviews.publishReply')}
           </Button>
         </div>
       </div>
@@ -79,6 +81,7 @@ function ReplyEditor({ review, onSaved }) {
 
 export default function ReviewsPage() {
   const toast = useToast();
+  const { t } = useTranslation();
   const [data, setData] = useState(null);
   const [filter, setFilter] = useState('all');
 
@@ -105,7 +108,7 @@ export default function ReviewsPage() {
 
   return (
     <>
-      <PageHeader title="Reviews" description="Verified feedback from customers who completed an appointment. Reply to build trust." />
+      <PageHeader title={t('reviews.title')} description={t('reviews.description')} />
 
       {data === null ? (
         <div className="space-y-4">
@@ -114,7 +117,7 @@ export default function ReviewsPage() {
         </div>
       ) : data.summary.reviewCount === 0 ? (
         <Card>
-          <EmptyState icon={MessageSquareText} title="No reviews yet" description="When a customer completes an appointment they can leave a verified review. Mark appointments as completed to enable this." />
+          <EmptyState icon={MessageSquareText} title={t('reviews.emptyTitle')} description={t('reviews.emptyHint')} />
         </Card>
       ) : (
         <div className="space-y-6">
@@ -122,7 +125,7 @@ export default function ReviewsPage() {
             <RatingSummary summary={data.summary} />
           </Card>
 
-          <div className="flex items-center gap-2" role="tablist" aria-label="Review filter">
+          <div className="flex items-center gap-2" role="tablist" aria-label={t('reviews.filter')}>
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -133,7 +136,7 @@ export default function ReviewsPage() {
                   filter === f.id ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
                 }`}
               >
-                {f.label}
+                {t(f.label)}
                 {f.id === 'unanswered' && data.summary.unansweredCount > 0 && (
                   <span className={`ml-2 rounded-full px-1.5 text-xs ${filter === f.id ? 'bg-white/20' : 'bg-amber-100 text-amber-700'}`}>{data.summary.unansweredCount}</span>
                 )}
@@ -143,7 +146,7 @@ export default function ReviewsPage() {
 
           <Card className="p-5">
             {visible.length === 0 ? (
-              <EmptyState icon={Star} title="All caught up" description="Every review has an answer. Nice work!" />
+              <EmptyState icon={Star} title={t('reviews.allCaughtUpTitle')} description={t('reviews.allCaughtUpHint')} />
             ) : (
               <ul className="divide-y divide-slate-100">
                 {visible.map((r) => (

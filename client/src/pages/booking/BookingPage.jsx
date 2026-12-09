@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Briefcase,
@@ -20,10 +21,11 @@ import ReviewsSection from '../../components/booking/ReviewsSection';
 import { Avatar, Button, Card, EmptyState, Input, Skeleton } from '../../components/ui';
 import { formatDuration, formatPrice } from '../../utils/format';
 import BookingHero from '../../components/booking/BookingHero';
-import { PHONE_ERROR, formatMobile, normalizeMobile } from '../../utils/phone';
+import { phoneError, formatMobile, normalizeMobile } from '../../utils/phone';
+import { currentLocale } from '../../i18n';
 import { downloadIcs } from '../../utils/ics';
 
-const STEPS = ['Service', 'Date & Time', 'Your Details', 'Confirmation'];
+const STEPS = ['booking.steps.service', 'booking.steps.dateTime', 'booking.steps.details', 'booking.steps.confirmation'];
 const DAYS_AHEAD = 14;
 const ANY = 'any';
 
@@ -34,19 +36,20 @@ const parseLocal = (str) => {
   return new Date(y, m - 1, d);
 };
 const formatLongDate = (str) =>
-  parseLocal(str).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  parseLocal(str).toLocaleDateString(currentLocale(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 const formatTime = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number);
-  return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' });
 };
 
 const focusRing = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2';
 
 function ProgressBar({ step }) {
+  const { t } = useTranslation();
   return (
-    <nav aria-label="Booking progress" className="mb-6">
+    <nav aria-label={t('booking.progress')} className="mb-6">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-indigo-600">
-        Step {step + 1} of {STEPS.length} · {STEPS[step]}
+        {t('booking.stepOf', { current: step + 1, total: STEPS.length })} · {t(STEPS[step])}
       </p>
       <ol className="flex gap-1.5">
         {STEPS.map((label, i) => (
@@ -55,7 +58,7 @@ function ProgressBar({ step }) {
             aria-current={i === step ? 'step' : undefined}
             className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-indigo-600' : 'bg-slate-200'}`}
           >
-            <span className="sr-only">{label}</span>
+            <span className="sr-only">{t(label)}</span>
           </li>
         ))}
       </ol>
@@ -64,10 +67,11 @@ function ProgressBar({ step }) {
 }
 
 function ServiceStep({ services, selected, onSelect }) {
+  const { t } = useTranslation();
   if (!services.length) {
     return (
       <Card>
-        <EmptyState icon={Briefcase} title="No services yet" description="This business has not published any services for booking yet." />
+        <EmptyState icon={Briefcase} title={t('booking.noServicesTitle')} description={t('booking.noServicesHint')} />
       </Card>
     );
   }
@@ -102,10 +106,11 @@ function ServiceStep({ services, selected, onSelect }) {
 }
 
 function StaffPicker({ staff, value, onChange }) {
-  const options = [{ id: ANY, name: 'Any Available', title: 'Fastest — first free specialist' }, ...staff];
+  const { t } = useTranslation();
+  const options = [{ id: ANY, name: t('booking.anyAvailable'), title: t('booking.anyAvailableHint') }, ...staff];
   return (
     <fieldset className="mb-6">
-      <legend className="mb-3 text-sm font-semibold text-slate-700">Who would you like to book with?</legend>
+      <legend className="mb-3 text-sm font-semibold text-slate-700">{t('booking.whoToBook')}</legend>
       <div className="space-y-2">
         {options.map((o) => {
           const selected = value === o.id;
@@ -128,9 +133,9 @@ function StaffPicker({ staff, value, onChange }) {
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-slate-900">
-                  {o.id === ANY ? 'Any Available — Fastest' : o.name}
+                  {o.id === ANY ? t('booking.anyFastest') : o.name}
                 </span>
-                {o.title && <span className="block truncate text-xs text-slate-500">{o.id === ANY ? 'We assign the first free specialist' : o.title}</span>}
+                {o.title && <span className="block truncate text-xs text-slate-500">{o.id === ANY ? t('booking.anyAssign') : o.title}</span>}
               </span>
               <span
                 aria-hidden="true"
@@ -149,14 +154,15 @@ function StaffPicker({ staff, value, onChange }) {
 }
 
 function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDate, onTime, refreshKey, onSlotsLoaded }) {
+  const { t, i18n } = useTranslation();
   const [slots, setSlots] = useState(null);
   const days = useMemo(() => {
     const start = new Date();
     return Array.from({ length: DAYS_AHEAD }, (_, i) => {
       const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-      return { str: toDateStr(d), weekday: d.toLocaleDateString('en-US', { weekday: 'short' }), day: d.getDate(), month: d.toLocaleDateString('en-US', { month: 'short' }) };
+      return { str: toDateStr(d), weekday: d.toLocaleDateString(currentLocale(), { weekday: 'short' }), day: d.getDate(), month: d.toLocaleDateString(currentLocale(), { month: 'short' }) };
     });
-  }, []);
+  }, [i18n.language]);
 
   useEffect(() => {
     let cancelled = false;
@@ -178,8 +184,8 @@ function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDa
     <div>
       {staff.length > 1 && <StaffPicker staff={staff} value={staffId} onChange={onStaff} />}
 
-      <h2 className="mb-3 text-sm font-semibold text-slate-700">Pick a date</h2>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2" role="listbox" aria-label="Date">
+      <h2 className="mb-3 text-sm font-semibold text-slate-700">{t('booking.pickDate')}</h2>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2" role="listbox" aria-label={t('booking.date')}>
         {days.map((d) => (
           <button
             key={d.str}
@@ -198,7 +204,7 @@ function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDa
         ))}
       </div>
 
-      <h2 className="mb-3 mt-6 text-sm font-semibold text-slate-700">Available times · {formatLongDate(date)}</h2>
+      <h2 className="mb-3 mt-6 text-sm font-semibold text-slate-700">{t('booking.availableTimes')} · {formatLongDate(date)}</h2>
       {slots === null ? (
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
           {Array.from({ length: 12 }, (_, i) => (
@@ -207,10 +213,10 @@ function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDa
         </div>
       ) : slots.length === 0 ? (
         <Card className="border-slate-200/80">
-          <EmptyState icon={CalendarX} title="No available times" description="This day is closed, fully booked or the chosen specialist is away. Try another date or specialist." />
+          <EmptyState icon={CalendarX} title={t('booking.noTimesTitle')} description={t('booking.noTimesHint')} />
         </Card>
       ) : (
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4" role="listbox" aria-label="Time">
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4" role="listbox" aria-label={t('booking.time')}>
           {slots.map((s) => (
             <button
               key={s}
@@ -232,20 +238,21 @@ function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDa
 }
 
 function SummaryRows({ service, date, time, staffName }) {
+  const { t } = useTranslation();
   const rows = [
-    ['Service', service.title],
-    ['Specialist', staffName],
-    ['Date', formatLongDate(date)],
-    ['Time', formatTime(time)],
-    ['Duration', formatDuration(service.durationMin)],
-    ['Price', formatPrice(service.price)],
+    ['service', t('booking.service'), service.title],
+    ['specialist', t('booking.specialist'), staffName],
+    ['date', t('booking.date'), formatLongDate(date)],
+    ['time', t('booking.time'), formatTime(time)],
+    ['duration', t('booking.duration'), formatDuration(service.durationMin)],
+    ['price', t('booking.price'), formatPrice(service.price)],
   ];
   return (
     <dl className="divide-y divide-slate-100 text-sm">
-      {rows.map(([k, v]) => (
+      {rows.map(([k, label, v]) => (
         <div key={k} className="flex justify-between gap-4 py-2.5">
-          <dt className="text-slate-500">{k}</dt>
-          <dd className={`text-right font-medium ${k === 'Price' ? 'text-emerald-600' : 'text-slate-900'}`}>{v}</dd>
+          <dt className="text-slate-500">{label}</dt>
+          <dd className={`text-right font-medium ${k === 'price' ? 'text-emerald-600' : 'text-slate-900'}`}>{v}</dd>
         </div>
       ))}
     </dl>
@@ -253,40 +260,41 @@ function SummaryRows({ service, date, time, staffName }) {
 }
 
 function Confirmation({ result, onNew }) {
+  const { t } = useTranslation();
   const { appointment: a, business } = result;
   return (
     <div className="text-center">
       <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
         <CheckCircle2 size={36} />
       </div>
-      <h2 className="text-2xl font-bold tracking-tight text-slate-900">You&apos;re booked!</h2>
+      <h2 className="text-2xl font-bold tracking-tight text-slate-900">{t('booking.bookedTitle')}</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Your appointment at {business.name} is confirmed. Reference #{a.id}.
+        {t('booking.bookedMessage', { name: business.name, id: a.id })}
       </p>
       <Card className="mt-6 border-slate-200/80 px-5 py-2 text-left">
         <SummaryRows service={a.service} date={a.date} time={a.startTime} staffName={a.staff.name} />
         <dl className="divide-y divide-slate-100 border-t border-slate-100 text-sm">
           <div className="flex justify-between gap-4 py-2.5">
-            <dt className="text-slate-500">Name</dt>
+            <dt className="text-slate-500">{t('booking.name')}</dt>
             <dd className="font-medium text-slate-900">{a.clientName}</dd>
           </div>
           <div className="flex justify-between gap-4 py-2.5">
-            <dt className="text-slate-500">Phone</dt>
+            <dt className="text-slate-500">{t('booking.phone')}</dt>
             <dd className="font-medium text-slate-900">{formatMobile(a.clientPhone)}</dd>
           </div>
           {business.address && (
             <div className="flex justify-between gap-4 py-2.5">
-              <dt className="text-slate-500">Location</dt>
+              <dt className="text-slate-500">{t('booking.location')}</dt>
               <dd className="text-right font-medium text-slate-900">{business.address}</dd>
             </div>
           )}
         </dl>
       </Card>
       <Button className="mt-6 h-12 w-full text-base" icon={CalendarPlus} onClick={() => downloadIcs(result)}>
-        Add to Calendar (.ics)
+        {t('booking.addToCalendar')}
       </Button>
       <Button variant="secondary" className="mt-3 h-12 w-full" onClick={onNew}>
-        Book another appointment
+        {t('booking.bookAnother')}
       </Button>
     </div>
   );
@@ -295,6 +303,7 @@ function Confirmation({ result, onNew }) {
 export default function BookingPage() {
   const { slug } = useParams();
   const toast = useToast();
+  const { t } = useTranslation();
   const { user, isCustomer } = useAuth();
   // "Book Again" links arrive as ?serviceId=..&staffId=..; read them once.
   const [searchParams] = useSearchParams();
@@ -377,16 +386,16 @@ export default function BookingPage() {
 
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
-  const staffName = staffId === ANY ? 'Any available' : profile?.staff.find((s) => s.id === staffId)?.name;
+  const staffName = staffId === ANY ? t('booking.anyAvailableLower') : profile?.staff.find((s) => s.id === staffId)?.name;
 
   const submit = async (e) => {
     e.preventDefault();
     const clientErrors = {};
-    if (form.clientName.trim().length < 2) clientErrors.clientName = 'Name must be at least 2 characters.';
-    if (!normalizeMobile(form.clientPhone)) clientErrors.clientPhone = PHONE_ERROR;
+    if (form.clientName.trim().length < 2) clientErrors.clientName = t('booking.nameError');
+    if (!normalizeMobile(form.clientPhone)) clientErrors.clientPhone = phoneError();
     if (Object.keys(clientErrors).length) {
       setErrors(clientErrors);
-      toast.error('Please fix the highlighted fields.');
+      toast.error(t('errors.fixFields'));
       return;
     }
 
@@ -401,7 +410,7 @@ export default function BookingPage() {
         ...form,
       });
       setResult(data);
-      toast.success('Appointment booked successfully.');
+      toast.success(t('booking.bookedToast'));
       goTo(3);
     } catch (err) {
       const { status, message, fields } = parseError(err);
@@ -436,7 +445,7 @@ export default function BookingPage() {
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
         <Card className="w-full max-w-sm">
-          <EmptyState icon={Store} title="Business not found" description="This booking link is invalid. Please check the address with the business." />
+          <EmptyState icon={Store} title={t('booking.notFoundTitle')} description={t('booking.notFoundHint')} />
         </Card>
       </main>
     );
@@ -465,8 +474,8 @@ export default function BookingPage() {
           <>
             {step === 0 && (
               <>
-                <h2 className="mb-1 text-xl font-bold tracking-tight text-slate-900">Select a service</h2>
-                <p className="mb-4 text-sm text-slate-500">What would you like to book?</p>
+                <h2 className="mb-1 text-xl font-bold tracking-tight text-slate-900">{t('booking.selectService')}</h2>
+                <p className="mb-4 text-sm text-slate-500">{t('booking.selectServiceHint')}</p>
                 <ServiceStep services={profile.services} selected={service} onSelect={selectService} />
               </>
             )}
@@ -489,19 +498,19 @@ export default function BookingPage() {
 
             {step === 2 && (
               <form id="details-form" onSubmit={submit} className="space-y-4" noValidate>
-                <h2 className="text-xl font-bold tracking-tight text-slate-900">Your details</h2>
+                <h2 className="text-xl font-bold tracking-tight text-slate-900">{t('booking.yourDetails')}</h2>
                 <Card className="border-slate-200/80 px-5 py-2">
                   <SummaryRows service={service} date={date} time={time} staffName={staffName} />
                 </Card>
-                <Input label="Full name" value={form.clientName} onChange={setField('clientName')} error={errors.clientName} autoComplete="name" required className="py-3" />
+                <Input label={t('booking.fullName')} value={form.clientName} onChange={setField('clientName')} error={errors.clientName} autoComplete="name" required className="py-3" />
                 <Input
-                  label="Mobile number"
+                  label={t('booking.mobile')}
                   type="tel"
                   inputMode="tel"
                   value={form.clientPhone}
                   onChange={setField('clientPhone')}
                   error={errors.clientPhone}
-                  hint="Turkish mobile number, e.g. 0532 123 45 67"
+                  hint={t('booking.mobileHint')}
                   autoComplete="tel"
                   placeholder="05XX XXX XX XX"
                   required
@@ -509,7 +518,7 @@ export default function BookingPage() {
                 />
                 <div>
                   <label htmlFor="notes" className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Notes <span className="font-normal text-slate-400">(optional)</span>
+                    {t('booking.notes')} <span className="font-normal text-slate-400">{t('common.optional')}</span>
                   </label>
                   <textarea
                     id="notes"
@@ -517,7 +526,7 @@ export default function BookingPage() {
                     maxLength={500}
                     value={form.notes}
                     onChange={setField('notes')}
-                    placeholder="Anything the business should know?"
+                    placeholder={t('booking.notesPlaceholder')}
                     className="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                   />
                   {errors.notes && <p className="mt-1 text-xs font-medium text-rose-600">{errors.notes}</p>}
@@ -533,17 +542,17 @@ export default function BookingPage() {
       {profile && !confirmed && step > 0 && (
         <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-xl gap-3">
-            <Button variant="secondary" className="h-12 px-4" onClick={() => goTo(step - 1)} aria-label="Back" disabled={submitting}>
+            <Button variant="secondary" className="h-12 px-4" onClick={() => goTo(step - 1)} aria-label={t('common.back')} disabled={submitting}>
               <ArrowLeft size={18} />
             </Button>
             {step === 1 && (
               <Button className="h-12 flex-1 text-base" disabled={!time} onClick={() => goTo(2)}>
-                Continue
+                {t('common.continue')}
               </Button>
             )}
             {step === 2 && (
               <Button type="submit" form="details-form" className="h-12 flex-1 text-base" loading={submitting} icon={Check}>
-                Confirm booking
+                {t('booking.confirm')}
               </Button>
             )}
           </div>

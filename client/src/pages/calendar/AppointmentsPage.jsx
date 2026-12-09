@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { CalendarCheck, CalendarX2, ChevronLeft, ChevronRight, Plus, UserX } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -12,9 +13,9 @@ import NewAppointmentModal from './NewAppointmentModal';
 import TimeGrid from './TimeGrid';
 
 const VIEWS = [
-  { id: 'day', label: 'Day' },
-  { id: 'week', label: 'Week' },
-  { id: 'month', label: 'Month' },
+  { id: 'day', label: 'appointments.day' },
+  { id: 'week', label: 'appointments.week' },
+  { id: 'month', label: 'appointments.month' },
 ];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -63,6 +64,7 @@ function StaffPill({ active, color, onClick, children }) {
 
 export default function AppointmentsPage() {
   const toast = useToast();
+  const { t, i18n } = useTranslation();
   const [params] = useSearchParams();
   const [view, setView] = useState(VIEWS.some((v) => v.id === params.get('view')) ? params.get('view') : 'week');
   const [date, setDate] = useState(DATE_RE.test(params.get('date') || '') ? params.get('date') : todayStr());
@@ -127,7 +129,7 @@ export default function AppointmentsPage() {
       isToday: false,
       appointments: (appointments || []).filter((a) => a.staff.id === s.id),
     }));
-  }, [view, range.start, appointments, staff, staffId, colors]);
+  }, [view, range.start, appointments, staff, staffId, colors, i18n.language]);
 
   const handleChanged = (updated) => {
     setSelected(updated);
@@ -139,38 +141,38 @@ export default function AppointmentsPage() {
   return (
     <>
       <PageHeader
-        title="Appointments"
-        description="Your calendar, walk-ins and client bookings in one place."
+        title={t('appointments.title')}
+        description={t('appointments.description')}
         action={
           <Button icon={Plus} onClick={() => setCreating(true)}>
-            New Appointment
+            {t('appointments.new')}
           </Button>
         }
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi icon={CalendarCheck} label="Total Appointments" value={data?.stats.total} tone="indigo" loading={!data} />
-        <Kpi icon={CalendarX2} label="Completion Rate" value={`${data?.stats.completedRate ?? 0}%`} tone="emerald" loading={!data} />
-        <Kpi icon={UserX} label="No-Show Rate" value={`${data?.stats.noShowRate ?? 0}%`} tone="amber" loading={!data} />
+        <Kpi icon={CalendarCheck} label={t('appointments.total')} value={data?.stats.total} tone="indigo" loading={!data} />
+        <Kpi icon={CalendarX2} label={t('appointments.completionRate')} value={`${data?.stats.completedRate ?? 0}%`} tone="emerald" loading={!data} />
+        <Kpi icon={UserX} label={t('appointments.noShowRate')} value={`${data?.stats.noShowRate ?? 0}%`} tone="amber" loading={!data} />
       </div>
 
       <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center rounded-lg border border-slate-200 bg-white shadow-sm">
-            <button onClick={() => setDate(shift(view, date, -1))} aria-label="Previous period" className="rounded-l-lg p-2 text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+            <button onClick={() => setDate(shift(view, date, -1))} aria-label={t('appointments.previous')} className="rounded-l-lg p-2 text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
               <ChevronLeft size={18} />
             </button>
-            <button onClick={() => setDate(shift(view, date, 1))} aria-label="Next period" className="rounded-r-lg border-l border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+            <button onClick={() => setDate(shift(view, date, 1))} aria-label={t('appointments.next')} className="rounded-r-lg border-l border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
               <ChevronRight size={18} />
             </button>
           </div>
           <Button variant="secondary" className="!px-3.5 !py-2" onClick={() => setDate(todayStr())} disabled={isToday && view === 'day'}>
-            Today
+            {t('appointments.todayBtn')}
           </Button>
           <h2 className="ml-1 text-base font-semibold text-slate-900">{periodLabel(view, date)}</h2>
         </div>
 
-        <div role="tablist" aria-label="Calendar view" className="inline-flex self-start rounded-lg bg-slate-100 p-1 lg:self-auto">
+        <div role="tablist" aria-label={t('appointments.calendarView')} className="inline-flex self-start rounded-lg bg-slate-100 p-1 lg:self-auto">
           {VIEWS.map((v) => (
             <button
               key={v.id}
@@ -181,16 +183,16 @@ export default function AppointmentsPage() {
                 view === v.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
-              {v.label}
+              {t(v.label)}
             </button>
           ))}
         </div>
       </div>
 
       <div className="mb-4 mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Filter by staff">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label={t('appointments.filterStaff')}>
           <StaffPill active={staffId === ''} onClick={() => setStaffId('')}>
-            All Staff
+            {t('appointments.allStaff')}
           </StaffPill>
           {staff
             .filter((s) => s.isActive)
@@ -200,8 +202,8 @@ export default function AppointmentsPage() {
               </StaffPill>
             ))}
         </div>
-        <Select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} fieldClassName="sm:w-44">
-          <option value="">All statuses</option>
+        <Select aria-label={t('appointments.filterStatus')} value={status} onChange={(e) => setStatus(e.target.value)} fieldClassName="sm:w-44">
+          <option value="">{t('appointments.allStatuses')}</option>
           {STATUS_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -217,7 +219,7 @@ export default function AppointmentsPage() {
           {appointments.length === 0 && (
             <div className="mb-3 flex items-center gap-3 rounded-xl border border-dashed border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
               <CalendarCheck size={18} className="text-indigo-500" />
-              No appointments for this period{staffId || status ? ' with the current filters' : ''}. Use “New Appointment” to add a walk-in.
+              {staffId || status ? t('appointments.emptyFiltered') : t('appointments.empty')}
             </div>
           )}
           {view === 'month' ? (

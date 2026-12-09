@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Zap } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import api, { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Button, Input, Modal, Select, Skeleton } from '../../components/ui';
 import { formatClock, todayStr } from '../../utils/dates';
 import { formatDuration, formatPrice } from '../../utils/format';
-import { PHONE_ERROR, normalizeMobile } from '../../utils/phone';
+import { phoneError, normalizeMobile } from '../../utils/phone';
 
 /** Walk-in / phone booking. Slots come from the same availability endpoint the public booking page uses. */
 export default function NewAppointmentModal({ open, onClose, staff, initialDate, onCreated }) {
   const { business } = useAuth();
   const toast = useToast();
+  const { t } = useTranslation();
   const [services, setServices] = useState(null);
   const [form, setForm] = useState({ serviceId: '', staffId: 'any', date: initialDate, time: '', clientName: '', clientPhone: '' });
   const [slots, setSlots] = useState(null);
@@ -59,10 +61,10 @@ export default function NewAppointmentModal({ open, onClose, staff, initialDate,
   const submit = async (e) => {
     e.preventDefault();
     const next = {};
-    if (!serviceId) next.serviceId = 'Choose a service.';
-    if (!form.time) next.time = 'Pick a time slot.';
-    if (form.clientName.trim().length < 2) next.clientName = 'Enter the client name.';
-    if (!normalizeMobile(form.clientPhone)) next.clientPhone = PHONE_ERROR;
+    if (!serviceId) next.serviceId = t('newAppointment.chooseService');
+    if (!form.time) next.time = t('newAppointment.pickTime');
+    if (form.clientName.trim().length < 2) next.clientName = t('newAppointment.enterName');
+    if (!normalizeMobile(form.clientPhone)) next.clientPhone = phoneError();
     if (Object.keys(next).length) return setErrors(next);
 
     setSaving(true);
@@ -75,7 +77,7 @@ export default function NewAppointmentModal({ open, onClose, staff, initialDate,
         clientName: form.clientName.trim(),
         clientPhone: form.clientPhone,
       });
-      toast.success(`Appointment booked for ${res.data.appointment.clientName}.`);
+      toast.success(t('newAppointment.booked', { name: res.data.appointment.clientName }));
       onCreated(res.data.appointment);
       onClose();
     } catch (err) {
@@ -96,12 +98,12 @@ export default function NewAppointmentModal({ open, onClose, staff, initialDate,
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="New appointment">
+    <Modal open={open} onClose={onClose} title={t('newAppointment.title')}>
       {services && services.length === 0 ? (
-        <p className="text-sm text-slate-600">Add at least one service before creating appointments.</p>
+        <p className="text-sm text-slate-600">{t('newAppointment.noServices')}</p>
       ) : (
         <form onSubmit={submit} noValidate className="max-h-[70vh] space-y-4 overflow-y-auto px-0.5 pb-1">
-          <Select label="Service" value={serviceId} onChange={set('serviceId')} error={errors.serviceId} disabled={!services}>
+          <Select label={t('booking.service')} value={serviceId} onChange={set('serviceId')} error={errors.serviceId} disabled={!services}>
             {(services || []).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.title} · {formatDuration(s.durationMin)} · {formatPrice(s.price)}
@@ -110,20 +112,20 @@ export default function NewAppointmentModal({ open, onClose, staff, initialDate,
           </Select>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Select label="Staff" value={staffId} onChange={set('staffId')} error={errors.staffId}>
-              <option value="any">Any Available — Fastest</option>
+            <Select label={t('drawer.staff')} value={staffId} onChange={set('staffId')} error={errors.staffId}>
+              <option value="any">{t('booking.anyFastest')}</option>
               {staff.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
               ))}
             </Select>
-            <Input label="Date" type="date" min={todayStr()} value={date} onChange={set('date')} error={errors.date} />
+            <Input label={t('booking.date')} type="date" min={todayStr()} value={date} onChange={set('date')} error={errors.date} />
           </div>
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <p className="text-sm font-medium text-slate-700">Available times</p>
+              <p className="text-sm font-medium text-slate-700">{t('booking.availableTimes')}</p>
               {service && <span className="text-xs text-slate-500">{formatDuration(service.durationMin)}</span>}
             </div>
             {slots === null ? (
@@ -133,24 +135,24 @@ export default function NewAppointmentModal({ open, onClose, staff, initialDate,
                 ))}
               </div>
             ) : slots.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-500">No free times on this day. Try another date or staff member.</p>
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-sm text-slate-500">{t('newAppointment.noTimes')}</p>
             ) : (
-              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Available times">
-                {slots.map((t) => (
+              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('booking.availableTimes')}>
+                {slots.map((slot) => (
                   <button
-                    key={t}
+                    key={slot}
                     type="button"
                     role="radio"
-                    aria-checked={form.time === t}
+                    aria-checked={form.time === slot}
                     onClick={() => {
-                      setForm((f) => ({ ...f, time: t }));
+                      setForm((f) => ({ ...f, time: slot }));
                       setErrors((errs) => ({ ...errs, time: undefined }));
                     }}
                     className={`rounded-lg border px-2 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                      form.time === t ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50'
+                      form.time === slot ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50'
                     }`}
                   >
-                    {formatClock(t)}
+                    {formatClock(slot)}
                   </button>
                 ))}
               </div>
@@ -159,16 +161,16 @@ export default function NewAppointmentModal({ open, onClose, staff, initialDate,
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Client name" placeholder="e.g. Daniel Reed" value={form.clientName} onChange={set('clientName')} error={errors.clientName} maxLength={100} />
-            <Input label="Phone" type="tel" inputMode="tel" placeholder="0532 123 45 67" value={form.clientPhone} onChange={set('clientPhone')} error={errors.clientPhone} />
+            <Input label={t('newAppointment.clientName')} placeholder={t('newAppointment.namePlaceholder')} value={form.clientName} onChange={set('clientName')} error={errors.clientName} maxLength={100} />
+            <Input label={t('booking.phone')} type="tel" inputMode="tel" placeholder="0532 123 45 67" value={form.clientPhone} onChange={set('clientPhone')} error={errors.clientPhone} />
           </div>
 
           <div className="flex justify-end gap-3 pt-1">
             <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" icon={Zap} loading={saving}>
-              Book appointment
+              {t('newAppointment.submit')}
             </Button>
           </div>
         </form>

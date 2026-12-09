@@ -1,17 +1,19 @@
 import { Heart } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useFavorites } from '../context/FavoritesContext';
 
 /** Heart toggle; renders nothing unless a customer is signed in. `business` needs { id, name }. */
 export default function FavoriteButton({ business, className = '' }) {
   const { enabled, isFavorite, toggle } = useFavorites();
+  const { t } = useTranslation();
   if (!enabled || !business) return null;
   const active = isFavorite(business.id);
   return (
     <button
       type="button"
       aria-pressed={active}
-      aria-label={active ? `Remove ${business.name} from favorites` : `Save ${business.name} to favorites`}
-      title={active ? 'Remove from favorites' : 'Save to favorites'}
+      aria-label={active ? t('favorites.removeAria', { name: business.name }) : t('favorites.saveAria', { name: business.name })}
+      title={active ? t('favorites.remove') : t('favorites.save')}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

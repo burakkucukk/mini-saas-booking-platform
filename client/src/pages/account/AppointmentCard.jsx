@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { CalendarClock, CalendarPlus, Clock, Info, MapPin, Receipt, Repeat, Star, Store, User, XCircle } from 'lucide-react';
 import { Button } from '../../components/ui';
 import StatusBadge from '../../components/appointments/StatusBadge';
 import { formatClock, formatDateLong } from '../../utils/dates';
 import { formatDuration, formatPrice } from '../../utils/format';
 
-const RULE_TEXT = 'Appointments can be cancelled or rescheduled up to 2 hours before they start. Please contact the business directly.';
-
 /** One appointment of the customer portal with every action the status and the 2-hour rule allow. */
 export default function AppointmentCard({ appointment: a, upcoming, onCancel, onReschedule, onReview, onCalendar, onReceipt }) {
+  const { t } = useTranslation();
+  const RULE_TEXT = t('account.ruleText');
   const accent = a.business.accentColor || '#4f46e5';
   const locked = upcoming && a.status === 'confirmed' && !a.canCancel;
   const bookAgain = `/book/${a.business.slug}?serviceId=${a.service.id}&staffId=${a.staff.id}`;
@@ -40,25 +41,25 @@ export default function AppointmentCard({ appointment: a, upcoming, onCancel, on
           <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm text-slate-600 sm:grid-cols-2">
             <div className="flex items-center gap-2">
               <CalendarClock size={15} className="shrink-0 text-slate-400" />
-              <dt className="sr-only">When</dt>
+              <dt className="sr-only">{t('account.when')}</dt>
               <dd>
                 {formatDateLong(a.date)} · {formatClock(a.startTime)}
               </dd>
             </div>
             <div className="flex items-center gap-2">
               <Clock size={15} className="shrink-0 text-slate-400" />
-              <dt className="sr-only">Duration</dt>
+              <dt className="sr-only">{t('booking.duration')}</dt>
               <dd>{formatDuration(a.service.durationMin)}</dd>
             </div>
             <div className="flex items-center gap-2">
               <User size={15} className="shrink-0 text-slate-400" />
-              <dt className="sr-only">Specialist</dt>
+              <dt className="sr-only">{t('booking.specialist')}</dt>
               <dd>{a.staff.name}</dd>
             </div>
             {a.business.address && (
               <div className="flex items-start gap-2">
                 <MapPin size={15} className="mt-0.5 shrink-0 text-slate-400" />
-                <dt className="sr-only">Address</dt>
+                <dt className="sr-only">{t('account.address')}</dt>
                 <dd className="line-clamp-1">{a.business.address}</dd>
               </div>
             )}
@@ -80,13 +81,13 @@ export default function AppointmentCard({ appointment: a, upcoming, onCancel, on
         {upcoming && a.status === 'confirmed' && (
           <>
             <Button variant="secondary" icon={CalendarPlus} className="px-3 py-2" onClick={() => onCalendar(a)}>
-              Add to Calendar
+              {t('account.addToCalendar')}
             </Button>
-            <Button variant="secondary" icon={CalendarClock} className="px-3 py-2" disabled={!a.canReschedule} title={a.canReschedule ? 'Pick a new time' : RULE_TEXT} aria-describedby={locked ? `rule-${a.id}` : undefined} onClick={() => onReschedule(a)}>
-              Reschedule
+            <Button variant="secondary" icon={CalendarClock} className="px-3 py-2" disabled={!a.canReschedule} title={a.canReschedule ? t('account.pickNewTime') : RULE_TEXT} aria-describedby={locked ? `rule-${a.id}` : undefined} onClick={() => onReschedule(a)}>
+              {t('account.reschedule')}
             </Button>
-            <Button variant="secondary" icon={XCircle} className="px-3 py-2 text-rose-600 hover:bg-rose-50" disabled={!a.canCancel} title={a.canCancel ? 'Cancel this appointment' : RULE_TEXT} aria-describedby={locked ? `rule-${a.id}` : undefined} onClick={() => onCancel(a)}>
-              Cancel
+            <Button variant="secondary" icon={XCircle} className="px-3 py-2 text-rose-600 hover:bg-rose-50" disabled={!a.canCancel} title={a.canCancel ? t('account.cancelThis') : RULE_TEXT} aria-describedby={locked ? `rule-${a.id}` : undefined} onClick={() => onCancel(a)}>
+              {t('common.cancel')}
             </Button>
           </>
         )}
@@ -97,23 +98,23 @@ export default function AppointmentCard({ appointment: a, upcoming, onCancel, on
               to={bookAgain}
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
-              <Repeat size={16} /> Book Again
+              <Repeat size={16} /> {t('account.bookAgain')}
             </Link>
             {!a.hasReview && (
               <Button variant="secondary" icon={Star} className="px-3 py-2" onClick={() => onReview(a)}>
-                Leave a Review
+                {t('account.leaveReview')}
               </Button>
             )}
             {a.hasReview && (
               <span className="inline-flex items-center gap-1 px-1 text-xs font-medium text-slate-500">
-                <Star size={13} className="fill-amber-400 text-amber-400" /> Reviewed
+                <Star size={13} className="fill-amber-400 text-amber-400" /> {t('account.reviewed')}
               </span>
             )}
           </>
         )}
 
         <Button variant="ghost" icon={Receipt} className="ml-auto px-3 py-2 sm:ml-0" onClick={() => onReceipt(a)}>
-          Download Receipt
+          {t('account.downloadReceipt')}
         </Button>
       </div>
     </article>

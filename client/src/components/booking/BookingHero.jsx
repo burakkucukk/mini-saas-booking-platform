@@ -1,5 +1,6 @@
 import { ArrowLeft, CalendarCheck, MapPin, Navigation, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import FavoriteButton from '../FavoriteButton';
 import { categoryMeta } from '../../utils/categories';
 import { formatMobile } from '../../utils/phone';
@@ -11,6 +12,7 @@ const mapsUrl = (b) => `https://www.openstreetmap.org/?mlat=${b.latitude}&mlon=$
  * (`preview` disables links and tightens spacing), so both always look identical.
  */
 export default function BookingHero({ business, preview = false }) {
+  const { t } = useTranslation();
   const accent = business?.accentColor || '#4f46e5';
   const meta = business ? categoryMeta(business.category) : null;
   const CategoryIcon = meta?.icon;
@@ -21,7 +23,7 @@ export default function BookingHero({ business, preview = false }) {
       <div className="relative">
         <div className={`relative overflow-hidden ${preview ? 'h-36' : 'h-44 sm:h-56'}`} style={{ backgroundColor: accent }}>
           {business?.coverImageUrl ? (
-            <img src={business.coverImageUrl} alt={`${business.name} cover`} className="h-full w-full object-cover" />
+            <img src={business.coverImageUrl} alt={t('booking.coverAlt', { name: business.name })} className="h-full w-full object-cover" />
           ) : (
             <div
               className="h-full w-full"
@@ -39,13 +41,13 @@ export default function BookingHero({ business, preview = false }) {
             to="/"
             className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm backdrop-blur transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            <ArrowLeft size={16} /> Back to Explore
+            <ArrowLeft size={16} /> {t('booking.backToExplore')}
           </Link>
         )}
         {!preview && business?.id && <FavoriteButton business={business} className="absolute right-4 top-4" />}
         {preview && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm">
-            <ArrowLeft size={12} /> Back to Explore
+            <ArrowLeft size={12} /> {t('booking.backToExplore')}
           </span>
         )}
       </div>
@@ -67,7 +69,7 @@ export default function BookingHero({ business, preview = false }) {
                 >
                   {meta.label}
                 </span>
-                <h1 className={`mt-1 truncate font-bold tracking-tight text-slate-900 ${preview ? 'text-base' : 'text-xl'}`}>{business.name || 'Your business name'}</h1>
+                <h1 className={`mt-1 truncate font-bold tracking-tight text-slate-900 ${preview ? 'text-base' : 'text-xl'}`}>{business.name || t('booking.yourBusinessName')}</h1>
               </>
             ) : (
               <div className="h-6 w-48 animate-pulse rounded-lg bg-slate-200" />
@@ -95,10 +97,10 @@ export default function BookingHero({ business, preview = false }) {
               <li className="flex items-center gap-2">
                 <Navigation size={preview ? 13 : 15} className="shrink-0" style={{ color: accent }} />
                 {preview ? (
-                  <span>Map location pinned</span>
+                  <span>{t('booking.mapPinned')}</span>
                 ) : (
                   <a href={mapsUrl(business)} target="_blank" rel="noreferrer" className="font-medium underline-offset-2 hover:underline" style={{ color: accent }}>
-                    View on map
+                    {t('booking.viewOnMap')}
                   </a>
                 )}
               </li>

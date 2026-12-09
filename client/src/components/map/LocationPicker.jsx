@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ISTANBUL_CENTER } from '../../utils/categories';
@@ -9,6 +10,7 @@ const round = (n) => Math.round(n * 1e6) / 1e6;
 
 /** Click the map or drag the pin to set the business location. `value` is { lat, lng } or null. */
 export default function LocationPicker({ value, onChange, color = '#4f46e5' }) {
+  const { t } = useTranslation();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
@@ -42,7 +44,7 @@ export default function LocationPicker({ value, onChange, color = '#4f46e5' }) {
     }
     const at = [value.lat, value.lng];
     if (!markerRef.current) {
-      const marker = L.marker(at, { draggable: true, icon: pinIcon(color), keyboard: true, title: 'Drag to adjust' }).addTo(map);
+      const marker = L.marker(at, { draggable: true, icon: pinIcon(color), keyboard: true, title: t('settings.dragToAdjust') }).addTo(map);
       marker.on('dragend', () => {
         const p = marker.getLatLng();
         onChangeRef.current({ lat: round(p.lat), lng: round(p.lng) });
@@ -52,11 +54,11 @@ export default function LocationPicker({ value, onChange, color = '#4f46e5' }) {
       markerRef.current.setLatLng(at);
     }
     if (!map.getBounds().contains(at)) map.panTo(at);
-  }, [value, color]);
+  }, [value, color, t]);
 
   useEffect(() => {
     markerRef.current?.setIcon(pinIcon(color));
   }, [color]);
 
-  return <div ref={containerRef} className="z-0 h-64 w-full overflow-hidden rounded-xl border border-slate-200" role="region" aria-label="Pick business location on map" />;
+  return <div ref={containerRef} className="z-0 h-64 w-full overflow-hidden rounded-xl border border-slate-200" role="region" aria-label={t('settings.pickLocation')} />;
 }

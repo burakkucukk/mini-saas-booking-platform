@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pencil, Plus, Briefcase, Timer, Trash2 } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -10,6 +11,7 @@ const EMPTY_FORM = { title: '', durationMin: '30', price: '' };
 
 function ServiceModal({ open, service, onClose, onSaved, onLimit }) {
   const toast = useToast();
+  const { t } = useTranslation();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -31,7 +33,7 @@ function ServiceModal({ open, service, onClose, onSaved, onLimit }) {
       const payload = { title: form.title, durationMin: form.durationMin, price: form.price };
       if (editing) await api.put(`/business/services/${service.id}`, payload);
       else await api.post('/business/services', payload);
-      toast.success(editing ? 'Service updated.' : 'Service added.');
+      toast.success(editing ? t('services.updated') : t('services.added'));
       onSaved();
     } catch (err) {
       const { message, code, fields } = parseError(err);
@@ -44,19 +46,19 @@ function ServiceModal({ open, service, onClose, onSaved, onLimit }) {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={editing ? 'Edit service' : 'Add a service'}>
+    <Modal open={open} onClose={onClose} title={editing ? t('services.editTitle') : t('services.addTitle')}>
       <form onSubmit={submit} className="space-y-4" noValidate>
-        <Input label="Service name" placeholder="e.g. Men's Haircut" value={form.title} onChange={set('title')} error={errors.title} autoFocus />
+        <Input label={t('services.name')} placeholder={t('services.namePlaceholder')} value={form.title} onChange={set('title')} error={errors.title} autoFocus />
         <div className="grid grid-cols-2 gap-4">
-          <Input label="Duration (min)" type="number" inputMode="numeric" min="5" step="5" value={form.durationMin} onChange={set('durationMin')} error={errors.durationMin} />
-          <Input label="Price (₺)" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={form.price} onChange={set('price')} error={errors.price} />
+          <Input label={t('services.duration')} type="number" inputMode="numeric" min="5" step="5" value={form.durationMin} onChange={set('durationMin')} error={errors.durationMin} />
+          <Input label={t('services.price')} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={form.price} onChange={set('price')} error={errors.price} />
         </div>
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" loading={saving}>
-            {editing ? 'Save changes' : 'Add service'}
+            {editing ? t('common.saveChanges') : t('services.add')}
           </Button>
         </div>
       </form>
@@ -82,6 +84,7 @@ function ListSkeleton() {
 
 export default function ServicesPage() {
   const toast = useToast();
+  const { t } = useTranslation();
   const [services, setServices] = useState(null);
   const [modal, setModal] = useState({ open: false, service: null });
   const [toDelete, setToDelete] = useState(null);
@@ -105,7 +108,7 @@ export default function ServicesPage() {
     setDeleting(true);
     try {
       await api.delete(`/business/services/${toDelete.id}`);
-      toast.success('Service deleted.');
+      toast.success(t('services.deleted'));
       setToDelete(null);
       load();
     } catch (err) {
@@ -122,9 +125,9 @@ export default function ServicesPage() {
   return (
     <>
       <PageHeader
-        title="Services"
-        description="What your clients can book, how long it takes and what it costs."
-        action={services?.length > 0 && <Button icon={Plus} onClick={openAdd}>Add service</Button>}
+        title={t('services.title')}
+        description={t('services.description')}
+        action={services?.length > 0 && <Button icon={Plus} onClick={openAdd}>{t('services.add')}</Button>}
       />
 
       {limitMessage && <PlanLimitBanner message={limitMessage} onDismiss={() => setLimitMessage('')} />}
@@ -135,9 +138,9 @@ export default function ServicesPage() {
         <Card>
           <EmptyState
             icon={Briefcase}
-            title="No services yet"
-            description="Add the services you offer. Clients pick one of them when they book online."
-            action={<Button icon={Plus} onClick={openAdd}>Add your first service</Button>}
+            title={t('services.emptyTitle')}
+            description={t('services.emptyHint')}
+            action={<Button icon={Plus} onClick={openAdd}>{t('services.addFirst')}</Button>}
           />
         </Card>
       ) : (
@@ -157,14 +160,14 @@ export default function ServicesPage() {
               <div className="flex gap-1">
                 <button
                   onClick={() => setModal({ open: true, service: s })}
-                  aria-label={`Edit ${s.title}`}
+                  aria-label={t('common.editItem', { name: s.title })}
                   className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600"
                 >
                   <Pencil size={16} />
                 </button>
                 <button
                   onClick={() => setToDelete(s)}
-                  aria-label={`Delete ${s.title}`}
+                  aria-label={t('common.deleteItem', { name: s.title })}
                   className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
                 >
                   <Trash2 size={16} />
@@ -191,8 +194,8 @@ export default function ServicesPage() {
       />
       <ConfirmDialog
         open={Boolean(toDelete)}
-        title="Delete service?"
-        message={toDelete ? `"${toDelete.title}" will be removed from your booking page. This cannot be undone.` : ''}
+        title={t('services.deleteTitle')}
+        message={toDelete ? t('services.deleteMessage', { name: toDelete.title }) : ''}
         loading={deleting}
         onConfirm={confirmDelete}
         onClose={() => setToDelete(null)}

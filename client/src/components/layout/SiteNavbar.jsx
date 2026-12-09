@@ -1,18 +1,21 @@
 import { Link } from 'react-router-dom';
 import { CalendarCheck, LogOut } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { UserAvatar } from '../ui';
 import NotificationBell from '../notifications/NotificationBell';
+import LanguageToggle from '../ui/LanguageToggle';
 
 /** Public top bar (Explore + booking page). Adapts to guest / customer / business owner. */
 export default function SiteNavbar() {
   const { user, isOwner, isCustomer, isSuperAdmin, logout } = useAuth();
   const toast = useToast();
+  const { t } = useTranslation();
 
   const signOut = () => {
     logout();
-    toast.info('You have been signed out.');
+    toast.info(t('auth.signedOut'));
   };
 
   return (
@@ -26,35 +29,36 @@ export default function SiteNavbar() {
         </Link>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <LanguageToggle />
           {user && <NotificationBell />}
           {isOwner && (
             <Link to="/dashboard" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
-              Go to Dashboard
+              {t('nav.goToDashboard')}
             </Link>
           )}
           {isSuperAdmin && (
             <Link to="/super-admin" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800">
-              Platform Admin
+              {t('nav.platformAdmin')}
             </Link>
           )}
           {isCustomer && (
             <>
-              <Link to="/my-appointments" aria-label="My Bookings" className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-slate-100 sm:pr-3">
+              <Link to="/my-appointments" aria-label={t('nav.myBookings')} className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-slate-100 sm:pr-3">
                 <UserAvatar user={user} size="sm" />
-                <span className="hidden text-sm font-semibold text-slate-700 sm:inline">My Bookings</span>
+                <span className="hidden text-sm font-semibold text-slate-700 sm:inline">{t('nav.myBookings')}</span>
               </Link>
-              <button onClick={signOut} aria-label="Sign Out" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">
-                <LogOut size={16} /> <span className="hidden sm:inline">Sign Out</span>
+              <button onClick={signOut} aria-label={t('nav.signOut')} className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">
+                <LogOut size={16} /> <span className="hidden sm:inline">{t('nav.signOut')}</span>
               </button>
             </>
           )}
           {!user && (
             <>
               <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-4">
-                Sign In
+                {t('nav.signIn')}
               </Link>
               <Link to="/register?role=business" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 sm:px-4">
-                List Your Business
+                {t('nav.listYourBusiness')}
               </Link>
             </>
           )}

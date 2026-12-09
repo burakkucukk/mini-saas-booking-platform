@@ -1,19 +1,21 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, Loader2, Trash2, UploadCloud } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 5 * 1024 * 1024;
 
 /** Drag-and-drop (or click) cover photo uploader. Uploads immediately via onUpload(file). */
 export default function CoverUpload({ url, uploading, onUpload, onRemove, onInvalid }) {
+  const { t } = useTranslation();
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
 
   const handleFiles = (files) => {
     const file = files?.[0];
     if (!file) return;
-    if (!ALLOWED.includes(file.type)) return onInvalid('Only JPEG, PNG or WebP images are allowed.');
-    if (file.size > MAX_BYTES) return onInvalid('Image must be 5 MB or smaller.');
+    if (!ALLOWED.includes(file.type)) return onInvalid(t('settings.invalidType'));
+    if (file.size > MAX_BYTES) return onInvalid(t('settings.tooLarge'));
     onUpload(file);
   };
 
@@ -28,7 +30,7 @@ export default function CoverUpload({ url, uploading, onUpload, onRemove, onInva
       <div
         role="button"
         tabIndex={0}
-        aria-label="Upload cover photo"
+        aria-label={t('settings.uploadCover')}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), inputRef.current?.click())}
         onDragOver={(e) => {
@@ -43,10 +45,10 @@ export default function CoverUpload({ url, uploading, onUpload, onRemove, onInva
       >
         {url ? (
           <>
-            <img src={url} alt="Current cover" className="h-full w-full object-cover" />
+            <img src={url} alt={t('settings.currentCover')} className="h-full w-full object-cover" />
             <div className="absolute inset-0 flex items-center justify-center bg-slate-900/50 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
               <span className="inline-flex items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-slate-800">
-                <ImagePlus size={16} /> Replace photo
+                <ImagePlus size={16} /> {t('settings.replacePhoto')}
               </span>
             </div>
           </>
@@ -55,8 +57,8 @@ export default function CoverUpload({ url, uploading, onUpload, onRemove, onInva
             <span className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200">
               <UploadCloud size={22} />
             </span>
-            <p className="text-sm font-semibold text-slate-700">Drag &amp; drop a photo, or click to browse</p>
-            <p className="mt-0.5 text-xs text-slate-500">JPEG, PNG or WebP · up to 5 MB</p>
+            <p className="text-sm font-semibold text-slate-700">{t('settings.dragDrop')}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{t('settings.fileHint')}</p>
           </div>
         )}
         {uploading && (
@@ -73,7 +75,7 @@ export default function CoverUpload({ url, uploading, onUpload, onRemove, onInva
           disabled={uploading}
           className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
         >
-          <Trash2 size={14} /> Remove cover photo
+          <Trash2 size={14} /> {t('settings.removeCover')}
         </button>
       )}
     </div>

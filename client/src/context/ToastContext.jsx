@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Info, XCircle, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const ToastContext = createContext(null);
 
@@ -10,6 +11,7 @@ const STYLES = {
 };
 
 export function ToastProvider({ children }) {
+  const { t } = useTranslation();
   const [toasts, setToasts] = useState([]);
   const nextId = useRef(1);
 
@@ -54,7 +56,7 @@ export function ToastProvider({ children }) {
               <p className="flex-1 text-sm font-medium text-slate-700">{t.message}</p>
               <button
                 onClick={() => dismiss(t.id)}
-                aria-label="Dismiss notification"
+                aria-label={t('common.dismissNotification')}
                 className="rounded p-0.5 text-slate-400 hover:text-slate-600"
               >
                 <X size={16} />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Briefcase, Check, Crown, Receipt, Users } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -6,12 +7,14 @@ import { useToast } from '../../context/ToastContext';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, PageHeader, Skeleton } from '../../components/ui';
 import CheckoutModal from '../../components/billing/CheckoutModal';
 import InvoiceReceiptModal from '../../components/billing/InvoiceReceiptModal';
+import { currencyFormatter } from '../../utils/format';
+import { currentLocale } from '../../i18n';
 
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const formatInvoiceDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-const formatInvoiceAmount = (cents, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+const formatInvoiceDate = (iso) => new Date(iso).toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
+const formatInvoiceAmount = (cents, currency = 'USD') => new Intl.NumberFormat(currentLocale(), { style: 'currency', currency }).format(cents / 100);
 
 function UsageMeter({ icon: Icon, label, used, limit }) {
+  const { t } = useTranslation();
   const unlimited = limit === null;
   const ratio = unlimited ? 0 : Math.min(1, used / limit);
   const full = !unlimited && used >= limit;
@@ -30,50 +33,51 @@ function UsageMeter({ icon: Icon, label, used, limit }) {
       <div
         className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"
         role="progressbar"
-        aria-label={`${label} usage`}
+        aria-label={t('billing.usageAria', { label })}
         aria-valuemin={0}
         aria-valuemax={unlimited ? undefined : limit}
         aria-valuenow={used}
       >
         <div className={`h-full rounded-full transition-all duration-500 ${unlimited ? 'bg-emerald-400' : tone}`} style={{ width: unlimited ? '100%' : `${ratio * 100}%`, opacity: unlimited ? 0.35 : 1 }} />
       </div>
-      <p className="mt-1.5 text-xs text-slate-500">{unlimited ? 'Unlimited on your plan' : full ? 'Limit reached — upgrade to add more' : `${limit - used} left on your plan`}</p>
+      <p className="mt-1.5 text-xs text-slate-500">{unlimited ? t('billing.unlimited') : full ? t('billing.limitReached') : t('billing.left', { count: limit - used })}</p>
     </div>
   );
 }
 
 function PlanCard({ plan, current, busy, onSelect }) {
+  const { t } = useTranslation();
   const isPro = plan.id === 'pro';
   return (
     <Card className={`relative flex flex-col p-6 ${isPro ? 'border-indigo-200 ring-1 ring-indigo-200/70' : 'border-slate-200/80'}`}>
       {isPro && (
         <span className="absolute -top-3 left-6 inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
-          <Crown size={12} /> Most popular
+          <Crown size={12} /> {t('billing.mostPopular')}
         </span>
       )}
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-slate-900">{plan.name}</h3>
-        {current && <Badge tone="emerald">Current plan</Badge>}
+        <h3 className="text-lg font-semibold text-slate-900">{t(`plans.${plan.id}`, { defaultValue: plan.name })}</h3>
+        {current && <Badge tone="emerald">{t('billing.currentPlan')}</Badge>}
       </div>
       <p className="mt-3 flex items-baseline gap-1">
-        <span className="text-4xl font-bold tracking-tight text-slate-900">{usd.format(plan.priceUsd)}</span>
-        <span className="text-sm text-slate-500">/mo</span>
+        <span className="text-4xl font-bold tracking-tight text-slate-900">{currencyFormatter('USD', 0).format(plan.priceUsd)}</span>
+        <span className="text-sm text-slate-500">{t('billing.perMonth')}</span>
       </p>
       <ul className="mt-5 flex-1 space-y-2.5">
-        {plan.features.map((f) => (
+        {plan.features.map((f, i) => (
           <li key={f} className="flex items-start gap-2.5 text-sm text-slate-600">
-            <Check size={16} className="mt-0.5 shrink-0 text-emerald-500" /> {f}
+            <Check size={16} className="mt-0.5 shrink-0 text-emerald-500" /> {t(`billing.features.${plan.id}.${i}`, { defaultValue: f })}
           </li>
         ))}
       </ul>
       <div className="mt-6">
         {current ? (
           <Button variant="secondary" className="w-full" disabled>
-            You're on {plan.name}
+            {t('billing.youreOn', { plan: t(`plans.${plan.id}`, { defaultValue: plan.name }) })}
           </Button>
         ) : (
           <Button variant={isPro ? 'primary' : 'secondary'} className="w-full" loading={busy} onClick={() => onSelect(plan.id)}>
-            {isPro ? 'Upgrade to Pro' : 'Downgrade to Free'}
+            {isPro ? t('billing.upgrade') : t('billing.downgrade')}
           </Button>
         )}
       </div>
@@ -99,6 +103,7 @@ function PageSkeleton() {
 
 export default function BillingPage() {
   const toast = useToast();
+  const { t } = useTranslation();
   const { business, updateBusiness } = useAuth();
   const [billing, setBilling] = useState(null);
   const [pending, setPending] = useState(null); // plan being applied (button spinner)
@@ -128,7 +133,7 @@ export default function BillingPage() {
     setSaving(true);
     try {
       applyResult((await api.post('/business/billing/plan', { plan: 'free' })).data);
-      toast.success('You are now on the Free plan.');
+      toast.success(t('billing.nowFree'));
     } catch (err) {
       toast.error(parseError(err).message);
     } finally {
@@ -143,7 +148,7 @@ export default function BillingPage() {
     try {
       applyResult((await api.post('/business/billing/plan', { plan: 'pro', ...card })).data);
       setCheckoutOpen(false);
-      toast.success('Payment successful. You are now on the Pro plan. Enjoy unlimited staff and services!');
+      toast.success(t('billing.paymentSuccess'));
     } catch (err) {
       toast.error(parseError(err).message);
       throw err;
@@ -155,7 +160,7 @@ export default function BillingPage() {
 
   return (
     <>
-      <PageHeader title="Plans & Billing" description="Your subscription, live usage and invoices. Billing is a sandbox: no real payment is taken." />
+      <PageHeader title={t('billing.title')} description={t('billing.description')} />
 
       {!billing ? (
         <PageSkeleton />
@@ -164,14 +169,14 @@ export default function BillingPage() {
           <Card className="border-slate-200/80 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900">Current usage</h2>
-                <p className="text-sm text-slate-500">Active staff members and services on your {billing.plan === 'pro' ? 'Pro' : 'Free'} plan.</p>
+                <h2 className="text-base font-semibold text-slate-900">{t('billing.currentUsage')}</h2>
+                <p className="text-sm text-slate-500">{t('billing.usageDescription', { plan: billing.plan === 'pro' ? t('plans.pro') : t('plans.free') })}</p>
               </div>
-              <Badge tone={billing.plan === 'pro' ? 'indigo' : 'slate'}>{billing.plan === 'pro' ? 'Pro' : 'Free'}</Badge>
+              <Badge tone={billing.plan === 'pro' ? 'indigo' : 'slate'}>{billing.plan === 'pro' ? t('plans.pro') : t('plans.free')}</Badge>
             </div>
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
-              <UsageMeter icon={Users} label="Staff" used={billing.usage.staffUsed} limit={billing.usage.staffLimit} />
-              <UsageMeter icon={Briefcase} label="Services" used={billing.usage.servicesUsed} limit={billing.usage.servicesLimit} />
+              <UsageMeter icon={Users} label={t('nav.staff')} used={billing.usage.staffUsed} limit={billing.usage.staffLimit} />
+              <UsageMeter icon={Briefcase} label={t('nav.services')} used={billing.usage.servicesUsed} limit={billing.usage.servicesLimit} />
             </div>
           </Card>
 
@@ -183,23 +188,23 @@ export default function BillingPage() {
 
           <Card className="overflow-hidden border-slate-200/80">
             <div className="border-b border-slate-100 px-6 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Invoice history</h2>
+              <h2 className="text-base font-semibold text-slate-900">{t('billing.invoiceHistory')}</h2>
             </div>
             {billing.invoices.length === 0 ? (
-              <EmptyState icon={Receipt} title="No invoices yet" description="Invoices appear here once you upgrade to the Pro plan." />
+              <EmptyState icon={Receipt} title={t('billing.noInvoicesTitle')} description={t('billing.noInvoicesHint')} />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50/70 text-xs uppercase tracking-wide text-slate-500">
                     <tr>
-                      <th className="px-6 py-3 font-medium">Invoice</th>
-                      <th className="px-6 py-3 font-medium">Date</th>
-                      <th className="hidden px-6 py-3 font-medium md:table-cell">Description</th>
-                      <th className="hidden px-6 py-3 font-medium sm:table-cell">Card</th>
-                      <th className="px-6 py-3 text-right font-medium">Amount</th>
-                      <th className="px-6 py-3 font-medium">Status</th>
+                      <th className="px-6 py-3 font-medium">{t('billing.invoice')}</th>
+                      <th className="px-6 py-3 font-medium">{t('booking.date')}</th>
+                      <th className="hidden px-6 py-3 font-medium md:table-cell">{t('invoiceReceipt.description')}</th>
+                      <th className="hidden px-6 py-3 font-medium sm:table-cell">{t('billing.card')}</th>
+                      <th className="px-6 py-3 text-right font-medium">{t('billing.amount')}</th>
+                      <th className="px-6 py-3 font-medium">{t('invoiceReceipt.status')}</th>
                       <th className="px-6 py-3 text-right font-medium">
-                        <span className="sr-only">Receipt</span>
+                        <span className="sr-only">{t('receipt.title')}</span>
                       </th>
                     </tr>
                   </thead>
@@ -208,15 +213,15 @@ export default function BillingPage() {
                       <tr key={inv.id} className="transition hover:bg-slate-50/60">
                         <td className="whitespace-nowrap px-6 py-3.5 font-mono text-xs font-medium text-slate-700">{inv.invoiceNumber}</td>
                         <td className="whitespace-nowrap px-6 py-3.5 text-slate-600">{formatInvoiceDate(inv.paidAt)}</td>
-                        <td className="hidden px-6 py-3.5 text-slate-600 md:table-cell">{inv.description}</td>
+                        <td className="hidden px-6 py-3.5 text-slate-600 md:table-cell">{inv.description === 'Pro Plan (Monthly)' ? t('billing.proMonthly') : inv.description}</td>
                         <td className="hidden whitespace-nowrap px-6 py-3.5 text-slate-600 sm:table-cell">{inv.cardBrand ? `${inv.cardBrand} •••• ${inv.cardLast4}` : '—'}</td>
                         <td className="whitespace-nowrap px-6 py-3.5 text-right font-semibold tabular-nums text-slate-900">{formatInvoiceAmount(inv.amountCents, inv.currency)}</td>
                         <td className="px-6 py-3.5">
-                          <Badge tone="emerald">Paid</Badge>
+                          <Badge tone="emerald">{t('billing.paid')}</Badge>
                         </td>
                         <td className="px-6 py-3.5 text-right">
                           <Button variant="ghost" icon={Receipt} className="px-2.5 py-1.5" onClick={() => setReceipt(inv)}>
-                            Receipt
+                            {t('receipt.title')}
                           </Button>
                         </td>
                       </tr>
@@ -234,9 +239,9 @@ export default function BillingPage() {
 
       <ConfirmDialog
         open={confirmDowngrade}
-        title="Downgrade to Free?"
-        message="Your account will be limited to 2 active staff members and 5 services. If you currently use more, remove the extras first."
-        confirmLabel="Downgrade"
+        title={t('billing.downgradeTitle')}
+        message={t('billing.downgradeMessage')}
+        confirmLabel={t('billing.downgradeConfirm')}
         loading={saving}
         onConfirm={() => {
           setPending('free');

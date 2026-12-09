@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api, { tokenStorage } from '../api/client';
+import { useTranslation } from 'react-i18next';
 import { useToast } from './ToastContext';
 
 const AuthContext = createContext(null);
@@ -16,6 +17,7 @@ function loadSession() {
 
 export function AuthProvider({ children }) {
   const toast = useToast();
+  const { t } = useTranslation();
   const [session, setSession] = useState(loadSession); // { user, business }
 
   const persist = useCallback(({ token, user, business }) => {
@@ -65,11 +67,11 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const onExpired = (e) => {
       logout();
-      toast.info(e.detail || 'Your session has expired. Please sign in again.');
+      toast.info(t('errors.sessionExpired'));
     };
     window.addEventListener('auth:expired', onExpired);
     return () => window.removeEventListener('auth:expired', onExpired);
-  }, [logout, toast]);
+  }, [logout, toast, t]);
 
   const value = useMemo(
     () => ({ user: session?.user ?? null, business: session?.business ?? null, isAuthenticated: Boolean(session), isOwner: session?.user.role === 'owner', isCustomer: session?.user.role === 'customer', isSuperAdmin: session?.user.role === 'super_admin', login, register, registerCustomer, loginWithGoogle, logout, updateBusiness }),

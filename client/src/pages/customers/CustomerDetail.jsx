@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CalendarClock, History, Phone, StickyNote, Wallet } from 'lucide-react';
 import { Avatar, Skeleton } from '../../components/ui';
 import StatusBadge from '../../components/appointments/StatusBadge';
@@ -28,6 +29,7 @@ function InfoRow({ icon: Icon, label, children }) {
 
 /** Customer summary + chronological appointment history. `history` is null while loading. */
 export default function CustomerDetail({ customer: c, history }) {
+  const { t } = useTranslation();
   const dayLabel = (a) => `${formatDateShort(a.date)}, ${a.date.slice(0, 4)}`;
   return (
     <div>
@@ -43,24 +45,24 @@ export default function CustomerDetail({ customer: c, history }) {
       </div>
 
       <div className="mt-5 grid grid-cols-3 gap-2.5">
-        <Counter label="Total" value={c.totalAppointments} tone="slate" />
-        <Counter label="Completed" value={c.completedCount} tone="emerald" />
-        <Counter label="Cancelled" value={c.cancelledCount + c.noShowCount} hint={`${c.cancelledCount} cancelled · ${c.noShowCount} no-show`} tone="rose" />
+        <Counter label={t('customers.total')} value={c.totalAppointments} tone="slate" />
+        <Counter label={t('status.completed')} value={c.completedCount} tone="emerald" />
+        <Counter label={t('status.cancelled')} value={c.cancelledCount + c.noShowCount} hint={t('customers.cancelledHint', { cancelled: c.cancelledCount, noShow: c.noShowCount })} tone="rose" />
       </div>
 
       <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200/80 px-4">
-        <InfoRow icon={Wallet} label="Total spent">
+        <InfoRow icon={Wallet} label={t('customers.totalSpent')}>
           <span className="text-emerald-600">{formatPrice(c.totalSpent)}</span>
         </InfoRow>
-        <InfoRow icon={CalendarClock} label="Next booking">
-          {c.nextBooking ? formatDate(c.nextBooking) : <span className="font-medium text-slate-400">None scheduled</span>}
+        <InfoRow icon={CalendarClock} label={t('customers.nextBooking')}>
+          {c.nextBooking ? formatDate(c.nextBooking) : <span className="font-medium text-slate-400">{t('customers.noneScheduled')}</span>}
         </InfoRow>
-        <InfoRow icon={History} label="Last visit">
-          {c.lastVisit ? formatDate(c.lastVisit) : <span className="font-medium text-slate-400">No visits yet</span>}
+        <InfoRow icon={History} label={t('customers.lastVisit')}>
+          {c.lastVisit ? formatDate(c.lastVisit) : <span className="font-medium text-slate-400">{t('customers.noVisits')}</span>}
         </InfoRow>
       </div>
 
-      <h3 className="mb-3 mt-6 text-sm font-semibold text-slate-900">Appointment history</h3>
+      <h3 className="mb-3 mt-6 text-sm font-semibold text-slate-900">{t('customers.history')}</h3>
       {history === null ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (

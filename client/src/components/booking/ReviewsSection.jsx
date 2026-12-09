@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { MessageSquareText } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import api from '../../api/client';
 import { Card, EmptyState, Skeleton } from '../ui';
 import { RatingSummary, ReviewItem } from '../reviews/ReviewParts';
 
 /** "Verified Reviews" block at the bottom of the public booking page. */
 export default function ReviewsSection({ slug }) {
+  const { t } = useTranslation();
   const [data, setData] = useState(null);
 
   useEffect(() => {
@@ -22,13 +24,13 @@ export default function ReviewsSection({ slug }) {
   return (
     <section aria-labelledby="reviews-heading" className="mt-12">
       <h2 id="reviews-heading" className="mb-4 text-xl font-bold tracking-tight text-slate-900">
-        Verified Reviews
+        {t('reviews.verifiedReviews')}
       </h2>
       {data === null ? (
         <Skeleton className="h-48 rounded-2xl" />
       ) : data.reviewCount === 0 ? (
         <Card className="border-slate-200/80">
-          <EmptyState icon={MessageSquareText} title="No reviews yet" description="Reviews appear here after customers complete an appointment. Be the first to book!" />
+          <EmptyState icon={MessageSquareText} title={t('reviews.publicEmptyTitle')} description={t('reviews.publicEmptyHint')} />
         </Card>
       ) : (
         <Card className="border-slate-200/80 p-5">

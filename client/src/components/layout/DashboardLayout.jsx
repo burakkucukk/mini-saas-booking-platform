@@ -1,22 +1,24 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { BarChart3, CalendarCheck, CalendarDays, Clock, Contact, CreditCard, LayoutDashboard, LogOut, Menu, Briefcase, ShieldAlert, Settings, Star, Users, X } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import BookingLink from './BookingLink';
 import NotificationBell from '../notifications/NotificationBell';
+import LanguageToggle from '../ui/LanguageToggle';
 
 const NAV = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/dashboard/appointments', label: 'Appointments', icon: CalendarDays },
-  { to: '/dashboard/customers', label: 'Customers', icon: Contact },
-  { to: '/dashboard/reviews', label: 'Reviews', icon: Star },
-  { to: '/dashboard/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/dashboard/services', label: 'Services', icon: Briefcase },
-  { to: '/dashboard/staff', label: 'Staff', icon: Users },
-  { to: '/dashboard/working-hours', label: 'Working Hours', icon: Clock },
-  { to: '/dashboard/billing', label: 'Billing', icon: CreditCard },
-  { to: '/dashboard/settings', label: 'Settings', icon: Settings },
+  { to: '/dashboard', label: 'nav.dashboard', icon: LayoutDashboard, end: true },
+  { to: '/dashboard/appointments', label: 'nav.appointments', icon: CalendarDays },
+  { to: '/dashboard/customers', label: 'nav.customers', icon: Contact },
+  { to: '/dashboard/reviews', label: 'nav.reviews', icon: Star },
+  { to: '/dashboard/analytics', label: 'nav.analytics', icon: BarChart3 },
+  { to: '/dashboard/services', label: 'nav.services', icon: Briefcase },
+  { to: '/dashboard/staff', label: 'nav.staff', icon: Users },
+  { to: '/dashboard/working-hours', label: 'nav.workingHours', icon: Clock },
+  { to: '/dashboard/billing', label: 'nav.billing', icon: CreditCard },
+  { to: '/dashboard/settings', label: 'nav.settings', icon: Settings },
 ];
 
 // Data-dense pages get more horizontal room.
@@ -24,15 +26,16 @@ const WIDE_ROUTES = ['/dashboard/appointments', '/dashboard/customers', '/dashbo
 
 /** Shown on every dashboard page while the platform has suspended this business. */
 function SuspendedBanner() {
+  const { t } = useTranslation();
   return (
     <div role="alert" className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:items-center sm:p-5">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white">
         <ShieldAlert size={20} />
       </span>
       <div>
-        <p className="text-sm font-semibold text-rose-900">Account Suspended</p>
+        <p className="text-sm font-semibold text-rose-900">{t('layout.suspendedTitle')}</p>
         <p className="mt-0.5 text-sm text-rose-800/80">
-          Your business is hidden from Explore and your booking page is closed. You can view your data, but changes are disabled. Please contact support to restore access.
+          {t('layout.suspendedMessage')}
         </p>
       </div>
     </div>
@@ -41,6 +44,7 @@ function SuspendedBanner() {
 
 function SidebarContent({ onNavigate }) {
   const { user, business, logout } = useAuth();
+  const { t } = useTranslation();
   const initials = user.name
     .split(' ')
     .map((p) => p[0])
@@ -56,7 +60,7 @@ function SidebarContent({ onNavigate }) {
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-white">{business.name}</p>
-          <p className="text-xs text-slate-400">Business Owner · {business.plan === 'pro' ? 'Pro' : 'Free'}</p>
+          <p className="text-xs text-slate-400">{t('layout.businessOwner')} · {business.plan === 'pro' ? t('plans.pro') : t('plans.free')}</p>
         </div>
       </div>
 
@@ -74,7 +78,7 @@ function SidebarContent({ onNavigate }) {
             }
           >
             <Icon size={18} />
-            {label}
+            {t(label)}
           </NavLink>
         ))}
       </nav>
@@ -87,7 +91,7 @@ function SidebarContent({ onNavigate }) {
             <p className="truncate text-sm font-medium text-white">{user.name}</p>
             <p className="truncate text-xs text-slate-400">{user.email}</p>
           </div>
-          <button onClick={logout} aria-label="Sign out" title="Sign out" className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
+          <button onClick={logout} aria-label={t('nav.signOut')} title={t('nav.signOut')} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
             <LogOut size={18} />
           </button>
         </div>
@@ -99,6 +103,7 @@ function SidebarContent({ onNavigate }) {
 export default function DashboardLayout() {
   const [open, setOpen] = useState(false);
   const { business, updateBusiness } = useAuth();
+  const { t } = useTranslation();
   const location = useLocation();
 
   // Pick up plan / suspension changes made by the platform since the last sign-in.
@@ -119,17 +124,20 @@ export default function DashboardLayout() {
 
       {/* Mobile top bar + drawer */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
-        <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100">
+        <button onClick={() => setOpen(true)} aria-label={t('layout.openMenu')} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100">
           <Menu size={22} />
         </button>
         <p className="truncate text-sm font-semibold text-slate-900">{business.name}</p>
-        <NotificationBell />
+        <div className="flex items-center gap-1.5">
+          <LanguageToggle />
+          <NotificationBell />
+        </div>
       </header>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/50" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 w-72 shadow-2xl">
-            <button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-4 z-10 rounded-lg p-1.5 text-slate-400 hover:text-white">
+            <button onClick={() => setOpen(false)} aria-label={t('layout.closeMenu')} className="absolute right-3 top-4 z-10 rounded-lg p-1.5 text-slate-400 hover:text-white">
               <X size={20} />
             </button>
             <SidebarContent onNavigate={() => setOpen(false)} />
@@ -138,7 +146,8 @@ export default function DashboardLayout() {
       )}
 
       {/* Desktop top bar */}
-      <div className="sticky top-0 z-30 hidden h-14 items-center justify-end border-b border-slate-200/70 bg-slate-50/85 px-8 backdrop-blur lg:ml-64 lg:flex">
+      <div className="sticky top-0 z-30 hidden h-14 items-center justify-end gap-2 border-b border-slate-200/70 bg-slate-50/85 px-8 backdrop-blur lg:ml-64 lg:flex">
+        <LanguageToggle />
         <NotificationBell />
       </div>
 

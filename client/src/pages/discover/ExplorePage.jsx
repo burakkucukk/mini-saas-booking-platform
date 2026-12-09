@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { LayoutGrid, Loader2, LocateFixed, Map as MapIcon, MapPinOff, Search, SearchX, X } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -9,33 +10,34 @@ import SiteNavbar from '../../components/layout/SiteNavbar';
 import BusinessCard from './BusinessCard';
 
 const SORTS = [
-  { value: 'nearest', label: 'Nearest' },
-  { value: 'rating', label: 'Top rated' },
-  { value: 'name', label: 'Name A–Z' },
+  { value: 'nearest', label: 'explore.sortNearest' },
+  { value: 'rating', label: 'explore.sortRating' },
+  { value: 'name', label: 'explore.sortName' },
 ];
 
 function AreaPicker({ onPick, onClose }) {
+  const { t } = useTranslation();
   return (
     <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-left">
       <div className="flex items-start gap-3">
         <MapPinOff size={18} className="mt-0.5 shrink-0 text-amber-600" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-900">We couldn't access your location</p>
-          <p className="mt-0.5 text-sm text-slate-600">Pick an Istanbul area instead and we'll sort businesses by distance from there.</p>
+          <p className="text-sm font-semibold text-slate-900">{t('explore.locationDeniedTitle')}</p>
+          <p className="mt-0.5 text-sm text-slate-600">{t('explore.locationDeniedHint')}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {ISTANBUL_AREAS.map((a) => (
               <button
-                key={a.name}
+                key={a.key}
                 type="button"
                 onClick={() => onPick(a)}
                 className="rounded-full border border-amber-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                {a.name}
+                {t(`areas.${a.key}`)}
               </button>
             ))}
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Dismiss" className="rounded-lg p-1 text-slate-400 hover:bg-amber-100 hover:text-slate-700">
+        <button type="button" onClick={onClose} aria-label={t('common.dismiss')} className="rounded-lg p-1 text-slate-400 hover:bg-amber-100 hover:text-slate-700">
           <X size={16} />
         </button>
       </div>
@@ -61,12 +63,13 @@ function CardSkeleton() {
 
 export default function ExplorePage() {
   const toast = useToast();
+  const { t } = useTranslation();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('name');
   const [view, setView] = useState('list');
-  const [origin, setOrigin] = useState(null); // { lat, lng, label }
+  const [origin, setOrigin] = useState(null); // { lat, lng, areaKey } - areaKey null = browser location
   const [locating, setLocating] = useState(false);
   const [showAreas, setShowAreas] = useState(false);
   const [businesses, setBusinesses] = useState(null);
@@ -75,8 +78,8 @@ export default function ExplorePage() {
 
   // Debounce the live search box.
   useEffect(() => {
-    const t = setTimeout(() => setSearch(searchInput.trim()), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setSearch(searchInput.trim()), 300);
+    return () => clearTimeout(timer);
   }, [searchInput]);
 
   useEffect(() => {
@@ -118,8 +121,8 @@ export default function ExplorePage() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false);
-        applyOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'your location' });
-        toast.success('Sorted by distance from your location.');
+        applyOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude, areaKey: null });
+        toast.success(t('explore.sortedByLocation'));
       },
       () => {
         setLocating(false);
@@ -160,9 +163,9 @@ export default function ExplorePage() {
         <div aria-hidden="true" className="absolute -right-24 top-10 h-72 w-72 rounded-full bg-violet-200/30 blur-3xl" />
         <div className="relative mx-auto max-w-3xl px-4 pb-10 pt-12 text-center sm:pt-16">
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-            Book the best local <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">services</span>, instantly
+            {t('explore.heroPrefix')} <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">{t('explore.heroHighlight')}</span>{t('explore.heroSuffix')}
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-base text-slate-500 sm:text-lg">Barbers, clinics, dietitians, tailors and beauty studios across Istanbul — pick a time in a few taps.</p>
+          <p className="mx-auto mt-3 max-w-xl text-base text-slate-500 sm:text-lg">{t('explore.heroSubtitle')}</p>
 
           <div className="mx-auto mt-8 flex max-w-2xl flex-col gap-2.5 sm:flex-row">
             <div className="relative flex-1">
@@ -171,31 +174,31 @@ export default function ExplorePage() {
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search by business, area or service"
-                aria-label="Search businesses"
+                placeholder={t('explore.searchPlaceholder')}
+                aria-label={t('explore.searchLabel')}
                 className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm text-slate-900 shadow-soft placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100"
               />
             </div>
             <Button onClick={findNearest} loading={locating} icon={LocateFixed} className="h-12 rounded-xl px-5">
-              Find Nearest to Me
+              {t('explore.findNearest')}
             </Button>
           </div>
 
           {origin && (
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">
-              <LocateFixed size={14} className="text-indigo-600" /> Distances from <span className="font-semibold text-slate-900">{origin.label}</span>
-              <button type="button" onClick={clearOrigin} aria-label="Clear location" className="rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+              <LocateFixed size={14} className="text-indigo-600" /> {t('explore.distancesFrom')} <span className="font-semibold text-slate-900">{origin.areaKey ? t(`areas.${origin.areaKey}`) : t('explore.yourLocation')}</span>
+              <button type="button" onClick={clearOrigin} aria-label={t('explore.clearLocation')} className="rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
                 <X size={14} />
               </button>
             </p>
           )}
-          {showAreas && <AreaPicker onPick={(a) => applyOrigin({ lat: a.lat, lng: a.lng, label: a.name })} onClose={() => setShowAreas(false)} />}
+          {showAreas && <AreaPicker onPick={(a) => applyOrigin({ lat: a.lat, lng: a.lng, areaKey: a.key })} onClose={() => setShowAreas(false)} />}
         </div>
       </section>
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Category filter">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label={t('explore.categoryFilter')}>
             {[ALL_CATEGORY, ...CATEGORIES].map((c) => {
               const Icon = c.icon;
               const active = category === c.value;
@@ -218,7 +221,7 @@ export default function ExplorePage() {
 
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2 text-sm text-slate-500">
-              Sort
+              {t('explore.sort')}
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
@@ -226,16 +229,16 @@ export default function ExplorePage() {
               >
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value} disabled={s.value === 'nearest' && !origin}>
-                    {s.label}
-                    {s.value === 'nearest' && !origin ? ' (set location)' : ''}
+                    {t(s.label)}
+                    {s.value === 'nearest' && !origin ? ` ${t('explore.setLocation')}` : ''}
                   </option>
                 ))}
               </select>
             </label>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="View mode">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label={t('explore.viewMode')}>
               {[
-                { value: 'list', label: 'List', icon: LayoutGrid },
-                { value: 'map', label: 'Split Map', icon: MapIcon },
+                { value: 'list', label: 'explore.viewList', icon: LayoutGrid },
+                { value: 'map', label: 'explore.viewMap', icon: MapIcon },
               ].map(({ value, label, icon: Icon }) => (
                 <button
                   key={value}
@@ -246,7 +249,7 @@ export default function ExplorePage() {
                     view === value ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  <Icon size={15} /> {label}
+                  <Icon size={15} /> {t(label)}
                 </button>
               ))}
             </div>
@@ -255,7 +258,7 @@ export default function ExplorePage() {
 
         {!loading && !failed && (
           <p className="mb-4 text-sm text-slate-500" aria-live="polite">
-            {businesses.length} {businesses.length === 1 ? 'business' : 'businesses'} found
+            {t(businesses.length === 1 ? 'explore.foundOne' : 'explore.foundMany', { count: businesses.length })}
           </p>
         )}
 
@@ -269,12 +272,12 @@ export default function ExplorePage() {
           <Card>
             <EmptyState
               icon={SearchX}
-              title={failed ? 'Could not load businesses' : 'No businesses found'}
-              description={failed ? 'Please check your connection and try again.' : 'Try a different search term or category.'}
+              title={failed ? t('explore.loadFailedTitle') : t('explore.emptyTitle')}
+              description={failed ? t('explore.loadFailedHint') : t('explore.emptyHint')}
               action={
                 hasFilters && (
                   <Button variant="secondary" onClick={resetFilters}>
-                    Clear filters
+                    {t('explore.clearFilters')}
                   </Button>
                 )
               }
@@ -294,12 +297,12 @@ export default function ExplorePage() {
         )}
         {locating && (
           <p className="mt-4 flex items-center justify-center gap-2 text-sm text-slate-500">
-            <Loader2 size={14} className="animate-spin" /> Waiting for your browser's location permission…
+            <Loader2 size={14} className="animate-spin" /> {t('explore.waitingPermission')}
           </p>
         )}
       </main>
 
-      <footer className="border-t border-slate-200/70 bg-white py-8 text-center text-sm text-slate-400">Mini-SaaS · Appointment &amp; customer management for local businesses</footer>
+      <footer className="border-t border-slate-200/70 bg-white py-8 text-center text-sm text-slate-400">{t('explore.footer')}</footer>
     </div>
   );
 }

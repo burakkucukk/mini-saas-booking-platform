@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { STATUS_META } from '../../utils/appointments';
 import { formatClock, formatDayNumber, formatWeekday, monthWeeks, todayStr } from '../../utils/dates';
 
@@ -6,6 +7,7 @@ const MAX_CHIPS = 3;
 const WEEKDAYS = ['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08', '2026-01-09', '2026-01-10', '2026-01-11']; // Mon..Sun reference dates
 
 export default function MonthView({ date, appointments, colors, onSelect, onOpenDay }) {
+  const { t } = useTranslation();
   const today = todayStr();
   const weeks = useMemo(() => monthWeeks(date), [date]);
   const byDay = useMemo(() => {
@@ -35,7 +37,7 @@ export default function MonthView({ date, appointments, colors, onSelect, onOpen
                   <button
                     type="button"
                     onClick={() => onOpenDay(day)}
-                    aria-label={`Open ${day} in day view`}
+                    aria-label={t('appointments.openDay', { day })}
                     className={`mb-1 flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       day === today ? 'bg-indigo-600 text-white' : inMonth ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-300'
                     }`}
@@ -59,7 +61,7 @@ export default function MonthView({ date, appointments, colors, onSelect, onOpen
                     ))}
                     {items.length > MAX_CHIPS && (
                       <button type="button" onClick={() => onOpenDay(day)} className="px-1.5 text-[11px] font-semibold text-indigo-600 hover:underline">
-                        +{items.length - MAX_CHIPS} more
+                        {t('appointments.more', { count: items.length - MAX_CHIPS })}
                       </button>
                     )}
                   </div>

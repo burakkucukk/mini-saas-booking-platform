@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, MousePointerClick, ShieldCheck, Store, User } from 'lucide-react';
 import { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -10,13 +11,14 @@ import { Button, Input, PasswordInput } from '../../components/ui';
 
 const DEMO_PASSWORD = 'Demo1234!';
 const DEMO_ACCOUNTS = [
-  { role: 'business', email: 'barber@demo.com', label: 'Classic Cuts Barbershop', hint: 'Business · Barber' },
-  { role: 'business', email: 'dietitian@demo.com', label: 'Balance Nutrition Clinic', hint: 'Business · Dietitian' },
-  { role: 'customer', email: 'customer@demo.com', label: 'Deniz Kaya', hint: 'Customer' },
-  { role: 'business', email: 'admin@demo.com', label: 'Platform Admin', hint: 'Super Admin', admin: true },
+  { role: 'business', email: 'barber@demo.com', label: 'Classic Cuts Barbershop', hint: 'auth.demo.businessBarber' },
+  { role: 'business', email: 'dietitian@demo.com', label: 'Balance Nutrition Clinic', hint: 'auth.demo.businessDietitian' },
+  { role: 'customer', email: 'customer@demo.com', label: 'Deniz Kaya', hint: 'auth.demo.customer' },
+  { role: 'business', email: 'admin@demo.com', label: 'Platform Admin', hint: 'auth.demo.superAdmin', admin: true },
 ];
 
 function DemoAccounts({ onPick }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70">
@@ -27,7 +29,7 @@ function DemoAccounts({ onPick }) {
         className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
       >
         <span className="flex items-center gap-2">
-          <MousePointerClick size={16} className="text-indigo-600" /> Demo Accounts (Quick Fill)
+          <MousePointerClick size={16} className="text-indigo-600" /> {t('auth.demo.title')}
         </span>
         <ChevronDown size={16} className={`text-slate-400 transition ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -41,14 +43,14 @@ function DemoAccounts({ onPick }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-slate-800">{a.email}</span>
-                  <span className="block truncate text-xs text-slate-500">{a.hint} · {a.label}</span>
+                  <span className="block truncate text-xs text-slate-500">{t(a.hint)} · {a.label}</span>
                 </span>
-                <span className="text-xs font-semibold text-indigo-600">Fill</span>
+                <span className="text-xs font-semibold text-indigo-600">{t('auth.demo.fill')}</span>
               </button>
             </li>
           ))}
           <li className="bg-white/60 px-4 py-2 text-xs text-slate-500">
-            Password for all demo accounts: <span className="font-mono font-semibold text-slate-700">{DEMO_PASSWORD}</span>
+            {t('auth.demo.password')} <span className="font-mono font-semibold text-slate-700">{DEMO_PASSWORD}</span>
           </li>
         </ul>
       )}
@@ -59,6 +61,7 @@ function DemoAccounts({ onPick }) {
 export default function LoginPage() {
   const { login } = useAuth();
   const toast = useToast();
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const [role, setRole] = useState(params.get('role') === 'business' ? 'business' : 'customer');
   const [form, setForm] = useState({ email: '', password: '' });
@@ -74,7 +77,7 @@ export default function LoginPage() {
     setErrors({});
     try {
       await login(form.email, form.password);
-      toast.success('Welcome back!');
+      toast.success(t('auth.welcomeBack'));
       // The route guard redirects to the right page for the signed-in role.
     } catch (err) {
       const { message, fields } = parseError(err);
@@ -92,13 +95,13 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title={isBusiness ? 'Sign in to your business' : 'Welcome back'}
-      subtitle={isBusiness ? 'Manage your appointments, services and customers.' : 'Sign in to manage your bookings and favorite places.'}
+      title={isBusiness ? t('auth.login.businessTitle') : t('auth.login.customerTitle')}
+      subtitle={isBusiness ? t('auth.login.businessSubtitle') : t('auth.login.customerSubtitle')}
       footer={
         <>
-          New here?{' '}
+          {t('auth.login.newHere')}{' '}
           <Link to={`/register?role=${role}`} className="font-semibold text-indigo-600 hover:text-indigo-700">
-            {isBusiness ? 'Create a free business account' : 'Create a customer account'}
+            {isBusiness ? t('auth.login.createBusiness') : t('auth.login.createCustomer')}
           </Link>
         </>
       }
@@ -106,10 +109,10 @@ export default function LoginPage() {
       <RoleTabs value={role} onChange={setRole} />
       {!isBusiness && <GoogleSignIn text="signin_with" />}
       <form onSubmit={submit} className="space-y-5" noValidate>
-        <Input label="Email" type="email" autoComplete="email" placeholder={isBusiness ? 'you@business.com' : 'you@example.com'} value={form.email} onChange={set('email')} error={errors.email} />
-        <PasswordInput label="Password" autoComplete="current-password" placeholder="Your password" value={form.password} onChange={set('password')} error={errors.password} />
+        <Input label={t('auth.email')} type="email" autoComplete="email" placeholder={isBusiness ? t('auth.emailPlaceholderBusiness') : t('auth.emailPlaceholder')} value={form.email} onChange={set('email')} error={errors.email} />
+        <PasswordInput label={t('auth.password')} autoComplete="current-password" placeholder={t('auth.passwordPlaceholder')} value={form.password} onChange={set('password')} error={errors.password} />
         <Button type="submit" loading={loading} className="w-full">
-          Sign in
+          {t('auth.signIn')}
         </Button>
       </form>
       <DemoAccounts onPick={fillDemo} />
