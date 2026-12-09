@@ -98,7 +98,9 @@
       "DUPLICATE_BLOCKED_DATE": "Bu izin günü zaten ekli.",
       "INVALID_FILE_TYPE": "Yalnızca JPEG, PNG veya WebP görselleri yüklenebilir.",
       "FILE_TOO_LARGE": "Görsel en fazla 3 MB olabilir.",
-      "GOOGLE_NOT_CONFIGURED": "Bu sunucuda Google ile giriş yapılandırılmamış."
+      "GOOGLE_NOT_CONFIGURED": "Bu sunucuda Google ile giriş yapılandırılmamış.",
+      "INVALID_CURRENT_PASSWORD": "Mevcut şifreniz hatalı.",
+      "INVALID_OR_EXPIRED_RESET_TOKEN": "Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı isteyin."
     }
   },
   "nav": {
@@ -158,16 +160,46 @@
     "caughtUp": "Her şey güncel!",
     "caughtUpHint": "Yeni hareketler burada görünecek.",
     "content": {
-      "newBooking": { "title": "Yeni randevu", "message": "Yeni randevu: {{client}}, {{when}} için {{service}} hizmetini ayırttı" },
-      "walkIn": { "title": "Yüz yüze randevu eklendi", "message": "Yüz yüze: {{client}} için {{when}} tarihine {{service}} randevusu eklendi" },
-      "bookingConfirmed": { "title": "Randevu onaylandı", "message": "{{business}} randevunuz onaylandı: {{service}}, {{when}}" },
-      "customerCancelled": { "title": "Randevu iptal edildi", "message": "{{client}}, {{service}} randevusunu iptal etti ({{when}})" },
-      "customerRescheduled": { "title": "Randevu ertelendi", "message": "{{client}}, {{service}} randevusunu {{when}} tarihine aldı" },
-      "visitCompleted": { "title": "Ziyaret tamamlandı", "message": "{{business}} ziyaretiniz tamamlandı — doğrulanmış bir yorum bırakın!" },
-      "appointmentCancelled": { "title": "Randevu iptal edildi", "message": "{{business}} randevunuz iptal edildi" },
-      "appointmentRestored": { "title": "Randevu geri alındı", "message": "{{business}} randevunuz geri alındı" },
-      "newReview": { "title": "Yeni yorum", "message": "{{customer}} tarafından yeni {{rating}}★ doğrulanmış yorum" },
-      "reviewReply": { "title": "Yorum yanıtı", "message": "{{business}} yorumunuza yanıt verdi" }
+      "newBooking": {
+        "title": "Yeni randevu",
+        "message": "Yeni randevu: {{client}}, {{when}} için {{service}} hizmetini ayırttı"
+      },
+      "walkIn": {
+        "title": "Yüz yüze randevu eklendi",
+        "message": "Yüz yüze: {{client}} için {{when}} tarihine {{service}} randevusu eklendi"
+      },
+      "bookingConfirmed": {
+        "title": "Randevu onaylandı",
+        "message": "{{business}} randevunuz onaylandı: {{service}}, {{when}}"
+      },
+      "customerCancelled": {
+        "title": "Randevu iptal edildi",
+        "message": "{{client}}, {{service}} randevusunu iptal etti ({{when}})"
+      },
+      "customerRescheduled": {
+        "title": "Randevu ertelendi",
+        "message": "{{client}}, {{service}} randevusunu {{when}} tarihine aldı"
+      },
+      "visitCompleted": {
+        "title": "Ziyaret tamamlandı",
+        "message": "{{business}} ziyaretiniz tamamlandı — doğrulanmış bir yorum bırakın!"
+      },
+      "appointmentCancelled": {
+        "title": "Randevu iptal edildi",
+        "message": "{{business}} randevunuz iptal edildi"
+      },
+      "appointmentRestored": {
+        "title": "Randevu geri alındı",
+        "message": "{{business}} randevunuz geri alındı"
+      },
+      "newReview": {
+        "title": "Yeni yorum",
+        "message": "{{customer}} tarafından yeni {{rating}}★ doğrulanmış yorum"
+      },
+      "reviewReply": {
+        "title": "Yorum yanıtı",
+        "message": "{{business}} yorumunuza yanıt verdi"
+      }
     }
   },
   "auth": {
@@ -224,6 +256,25 @@
       "businessDietitian": "İşletme · Diyetisyen",
       "customer": "Müşteri",
       "superAdmin": "Süper Admin"
+    },
+    "forgotLink": "Şifremi unuttum",
+    "forgot": {
+      "title": "Şifrenizi mi unuttunuz?",
+      "subtitle": "E-postanızı girin, yeni bir şifre belirlemenize yardımcı olalım.",
+      "submit": "Sıfırlama bağlantısı gönder",
+      "sent": "{{email}} adresine ait bir hesap varsa, şifre sıfırlama bağlantısı gönderildi. Bağlantı 15 dakika geçerlidir.",
+      "sandboxTitle": "Sandbox / Demo Modu",
+      "sandboxHint": "Bu demoda bir e-posta sunucusu bağlı değil; sıfırlama bağlantınız doğrudan burada.",
+      "sandboxButton": "Sıfırlama sayfasını aç",
+      "backToLogin": "Girişe dön"
+    },
+    "reset": {
+      "title": "Yeni şifre belirleyin",
+      "subtitle": "Daha önce kullanmadığınız güçlü bir şifre seçin.",
+      "submit": "Şifreyi sıfırla",
+      "success": "Şifreniz güncellendi. Lütfen yeni şifrenizle giriş yapın.",
+      "missingToken": "Bu sıfırlama bağlantısı eksik veya hatalı.",
+      "requestNew": "Yeni bağlantı iste"
     }
   },
   "explore": {
@@ -411,7 +462,8 @@
     "bookAgain": "Tekrar Randevu Al",
     "leaveReview": "Yorum Yaz",
     "reviewed": "Değerlendirildi",
-    "downloadReceipt": "Makbuzu İndir"
+    "downloadReceipt": "Makbuzu İndir",
+    "security": "Güvenlik"
   },
   "reschedule": {
     "title": "Randevu saatini değiştir",
@@ -817,5 +869,19 @@
     "suspendedToast": "{{name}} askıya alındı.",
     "activeAgain": "{{name}} yeniden aktif.",
     "planChanged": "{{name}} artık {{plan}} planda."
+  },
+  "password": {
+    "title": "Şifre değiştir",
+    "description": "Başka hiçbir yerde kullanmadığınız güçlü bir şifre seçin.",
+    "current": "Mevcut şifre",
+    "currentHint": "Google ile mi kaydoldunuz? Şifre belirlemek için boş bırakın.",
+    "new": "Yeni şifre",
+    "newHint": "En az 8 karakter.",
+    "confirm": "Yeni şifre (tekrar)",
+    "submit": "Şifreyi güncelle",
+    "changed": "Şifreniz güncellendi.",
+    "tooShort": "Şifre en az 8 karakter olmalı.",
+    "mismatch": "Şifreler eşleşmiyor.",
+    "sameAsOld": "Yeni şifre mevcut şifreden farklı olmalı."
   }
 }

@@ -28,6 +28,15 @@ async function findById(id) {
   return rows[0] || null;
 }
 
+async function findAuthById(id) {
+  const { rows } = await query('SELECT id, password_hash FROM users WHERE id = $1', [id]);
+  return rows[0] || null;
+}
+
+async function updatePasswordHash(db, id, passwordHash) {
+  await run(db, 'UPDATE users SET password_hash = $2 WHERE id = $1', [id, passwordHash]);
+}
+
 /** Attaches a Google identity to an existing customer account (keeps an avatar that is already set). */
 async function linkGoogle(id, googleId, avatarUrl) {
   const { rows } = await query(
@@ -47,4 +56,4 @@ async function findLatestPhone(customerId) {
   return rows[0] ? rows[0].client_phone : null;
 }
 
-module.exports = { create, findByEmail, findByGoogleId, findById, linkGoogle, findLatestPhone };
+module.exports = { create, findByEmail, findByGoogleId, findById, findAuthById, updatePasswordHash, linkGoogle, findLatestPhone };

@@ -1,6 +1,8 @@
 const path = require('path');
 const express = require('express');
+const swaggerUi = require('swagger-ui-express');
 const cors = require('cors');
+const openapi = require('./docs/openapi');
 const env = require('./config/env');
 const { query } = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
@@ -26,6 +28,10 @@ app.get('/api/health', async (req, res, next) => {
 });
 
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), { index: false, maxAge: '1h' }));
+
+// Interactive API docs (Swagger UI) and the raw OpenAPI document.
+app.get('/api/docs.json', (req, res) => res.json(openapi));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'Mini-SaaS API Docs', swaggerOptions: { persistAuthorization: true } }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/business', businessRoutes);

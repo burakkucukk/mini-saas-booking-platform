@@ -98,7 +98,9 @@
       "DUPLICATE_BLOCKED_DATE": "This day off already exists.",
       "INVALID_FILE_TYPE": "Only JPEG, PNG or WebP images are allowed.",
       "FILE_TOO_LARGE": "Image must be 3 MB or smaller.",
-      "GOOGLE_NOT_CONFIGURED": "Google sign-in is not configured on this server."
+      "GOOGLE_NOT_CONFIGURED": "Google sign-in is not configured on this server.",
+      "INVALID_CURRENT_PASSWORD": "Your current password is incorrect.",
+      "INVALID_OR_EXPIRED_RESET_TOKEN": "This reset link is invalid or has expired. Please request a new one."
     }
   },
   "nav": {
@@ -158,16 +160,46 @@
     "caughtUp": "You're all caught up!",
     "caughtUpHint": "New activity will show up here.",
     "content": {
-      "newBooking": { "title": "New booking", "message": "New booking: {{client}} booked {{service}} for {{when}}" },
-      "walkIn": { "title": "Walk-in booking added", "message": "Walk-in: {{client}} was booked for {{service}} on {{when}}" },
-      "bookingConfirmed": { "title": "Booking confirmed", "message": "Booking confirmed at {{business}}: {{service}} on {{when}}" },
-      "customerCancelled": { "title": "Booking cancelled", "message": "{{client}} cancelled their {{service}} booking ({{when}})" },
-      "customerRescheduled": { "title": "Booking rescheduled", "message": "{{client}} rescheduled {{service}} to {{when}}" },
-      "visitCompleted": { "title": "Visit completed", "message": "Your visit at {{business}} is complete — leave a verified review!" },
-      "appointmentCancelled": { "title": "Appointment cancelled", "message": "Your appointment at {{business}} was cancelled" },
-      "appointmentRestored": { "title": "Appointment restored", "message": "Your appointment at {{business}} was restored" },
-      "newReview": { "title": "New review", "message": "New {{rating}}★ verified review from {{customer}}" },
-      "reviewReply": { "title": "Review reply", "message": "{{business}} replied to your review" }
+      "newBooking": {
+        "title": "New booking",
+        "message": "New booking: {{client}} booked {{service}} for {{when}}"
+      },
+      "walkIn": {
+        "title": "Walk-in booking added",
+        "message": "Walk-in: {{client}} was booked for {{service}} on {{when}}"
+      },
+      "bookingConfirmed": {
+        "title": "Booking confirmed",
+        "message": "Booking confirmed at {{business}}: {{service}} on {{when}}"
+      },
+      "customerCancelled": {
+        "title": "Booking cancelled",
+        "message": "{{client}} cancelled their {{service}} booking ({{when}})"
+      },
+      "customerRescheduled": {
+        "title": "Booking rescheduled",
+        "message": "{{client}} rescheduled {{service}} to {{when}}"
+      },
+      "visitCompleted": {
+        "title": "Visit completed",
+        "message": "Your visit at {{business}} is complete — leave a verified review!"
+      },
+      "appointmentCancelled": {
+        "title": "Appointment cancelled",
+        "message": "Your appointment at {{business}} was cancelled"
+      },
+      "appointmentRestored": {
+        "title": "Appointment restored",
+        "message": "Your appointment at {{business}} was restored"
+      },
+      "newReview": {
+        "title": "New review",
+        "message": "New {{rating}}★ verified review from {{customer}}"
+      },
+      "reviewReply": {
+        "title": "Review reply",
+        "message": "{{business}} replied to your review"
+      }
     }
   },
   "auth": {
@@ -224,6 +256,25 @@
       "businessDietitian": "Business · Dietitian",
       "customer": "Customer",
       "superAdmin": "Super Admin"
+    },
+    "forgotLink": "Forgot password?",
+    "forgot": {
+      "title": "Forgot your password?",
+      "subtitle": "Enter your email and we'll help you set a new one.",
+      "submit": "Send reset link",
+      "sent": "If an account exists for {{email}}, a password reset link has been sent. The link is valid for 15 minutes.",
+      "sandboxTitle": "Sandbox / Demo Mode",
+      "sandboxHint": "No email server is connected in this demo, so here is your reset link directly.",
+      "sandboxButton": "Open reset page",
+      "backToLogin": "Back to sign in"
+    },
+    "reset": {
+      "title": "Set a new password",
+      "subtitle": "Choose a strong password you haven't used before.",
+      "submit": "Reset password",
+      "success": "Password updated. Please sign in with your new password.",
+      "missingToken": "This reset link is missing or incomplete.",
+      "requestNew": "Request a new link"
     }
   },
   "explore": {
@@ -411,7 +462,8 @@
     "bookAgain": "Book Again",
     "leaveReview": "Leave a Review",
     "reviewed": "Reviewed",
-    "downloadReceipt": "Download Receipt"
+    "downloadReceipt": "Download Receipt",
+    "security": "Security"
   },
   "reschedule": {
     "title": "Reschedule appointment",
@@ -817,5 +869,19 @@
     "suspendedToast": "{{name}} has been suspended.",
     "activeAgain": "{{name}} is active again.",
     "planChanged": "{{name}} is now on the {{plan}} plan."
+  },
+  "password": {
+    "title": "Change password",
+    "description": "Use a strong password that you don't use anywhere else.",
+    "current": "Current password",
+    "currentHint": "Signed up with Google? Leave this empty to set a password.",
+    "new": "New password",
+    "newHint": "At least 8 characters.",
+    "confirm": "Confirm new password",
+    "submit": "Update password",
+    "changed": "Password updated.",
+    "tooShort": "Password must be at least 8 characters.",
+    "mismatch": "Passwords do not match.",
+    "sameAsOld": "The new password must be different from the current one."
   }
 }

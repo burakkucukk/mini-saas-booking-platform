@@ -20,4 +20,16 @@ async function me(req, res) {
   res.json(await authService.me(req.user.id));
 }
 
-module.exports = { register, registerCustomer, login, google, me };
+async function changePassword(req, res) {
+  res.json(await authService.changePassword(req.user.id, req.body || {}));
+}
+
+async function forgotPassword(req, res) {
+  res.json(await authService.forgotPassword(req.body || {}));
+}
+
+async function resetPassword(req, res) {
+  res.json(await authService.resetPassword(req.body || {}));
+}
+
+module.exports = { register, registerCustomer, login, google, me, changePassword, forgotPassword, resetPassword };

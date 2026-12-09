@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck, CalendarX, Compass, Heart, History, MapPin, Star } from 'lucide-react';
+import { CalendarCheck, CalendarX, Compass, Heart, History, MapPin, ShieldCheck, Star } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useFavorites } from '../../context/FavoritesContext';
@@ -14,6 +14,7 @@ import { formatClock, formatDateLong } from '../../utils/dates';
 import { formatPrice } from '../../utils/format';
 import { downloadIcs } from '../../utils/ics';
 import { printReceipt } from '../../utils/receipt';
+import ChangePasswordCard from '../../components/account/ChangePasswordCard';
 import AppointmentCard from './AppointmentCard';
 import RescheduleModal from './RescheduleModal';
 import ReviewModal from './ReviewModal';
@@ -22,6 +23,7 @@ const TABS = [
   { id: 'upcoming', label: 'account.upcoming', icon: CalendarCheck },
   { id: 'past', label: 'account.past', icon: History },
   { id: 'favorites', label: 'account.favorites', icon: Heart },
+  { id: 'security', label: 'account.security', icon: ShieldCheck },
 ];
 
 const tabFromParam = (value) => (TABS.some((x) => x.id === value) ? value : 'upcoming');
@@ -191,12 +193,14 @@ export default function MyAppointmentsPage() {
               }`}
             >
               <Icon size={16} /> {t(label)}
-              {!loading && <span className={`rounded-full px-1.5 text-xs ${tab === id ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200 text-slate-500'}`}>{counts[id]}</span>}
+              {!loading && counts[id] !== undefined && <span className={`rounded-full px-1.5 text-xs ${tab === id ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200 text-slate-500'}`}>{counts[id]}</span>}
             </button>
           ))}
         </div>
 
-        {loading ? (
+        {tab === 'security' ? (
+          <ChangePasswordCard />
+        ) : loading ? (
           <ListSkeleton />
         ) : tab === 'favorites' ? (
           visibleFavorites.length === 0 ? (

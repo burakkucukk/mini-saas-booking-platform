@@ -7,6 +7,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import DashboardPage from './pages/dashboard/DashboardPage';
 import ServicesPage from './pages/services/ServicesPage';
 import StaffPage from './pages/staff/StaffPage';
@@ -64,6 +66,9 @@ export default function App() {
                   <Route path="businesses" element={<BusinessesPage />} />
                 </Route>
               </Route>
+
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
 
               <Route path="/book/:slug" element={<BookingPage />} />
               <Route path="/" element={<ExplorePage />} />

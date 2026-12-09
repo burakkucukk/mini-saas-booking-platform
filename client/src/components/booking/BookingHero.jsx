@@ -21,8 +21,9 @@ export default function BookingHero({ business, preview = false }) {
 
   return (
     <header className="bg-white">
-      <div className="relative">
-        <div className={`relative overflow-hidden ${preview ? 'h-36' : 'h-44 sm:h-56'}`} style={{ backgroundColor: accent }}>
+      <div className={preview ? 'relative' : 'mx-auto max-w-3xl px-4 pt-6'}>
+       <div className="relative">
+        <div className={`relative overflow-hidden ${preview ? 'h-36' : 'h-52 rounded-2xl shadow-sm sm:h-64'}`} style={{ backgroundColor: accent }}>
           <CoverImage
             src={business?.coverImageUrl}
             alt={t('booking.coverAlt', { name: business?.name })}
@@ -43,21 +44,22 @@ export default function BookingHero({ business, preview = false }) {
         {!preview && (
           <Link
             to="/"
-            className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm backdrop-blur transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm backdrop-blur transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <ArrowLeft size={16} /> {t('booking.backToExplore')}
           </Link>
         )}
-        {!preview && business?.id && <FavoriteButton business={business} className="absolute right-4 top-4" />}
+        {!preview && business?.id && <FavoriteButton business={business} className="absolute right-3 top-3" />}
         {preview && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm">
             <ArrowLeft size={12} /> {t('booking.backToExplore')}
           </span>
         )}
+       </div>
       </div>
 
-      <div className={`mx-auto max-w-xl ${preview ? 'px-4 pb-4' : 'px-4 pb-5 sm:px-0'}`}>
-        <div className="-mt-7 flex items-end gap-3.5">
+      <div className={`mx-auto ${preview ? 'max-w-xl px-4 pb-4' : 'max-w-3xl px-4 pb-5'}`}>
+        <div className={`flex items-end gap-3.5 ${preview ? '-mt-7' : 'mt-4'}`}>
           <span
             className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg ring-4 ring-white"
             style={{ backgroundColor: accent }}

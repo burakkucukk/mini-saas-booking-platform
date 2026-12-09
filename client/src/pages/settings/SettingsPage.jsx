@@ -8,6 +8,7 @@ import { Button, Card, Input, PageHeader, Skeleton } from '../../components/ui';
 import LocationPicker from '../../components/map/LocationPicker';
 import { ACCENT_PRESETS, CATEGORIES } from '../../utils/categories';
 import CoverUpload from './CoverUpload';
+import ChangePasswordCard from '../../components/account/ChangePasswordCard';
 import PhonePreview from './PhonePreview';
 
 const toForm = (b) => ({
@@ -143,6 +144,7 @@ export default function SettingsPage() {
       {!form ? (
         <SettingsSkeleton />
       ) : (
+        <>
         <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
           <form id="profile-form" onSubmit={save} noValidate className="space-y-6">
             <Section title={t('settings.basicTitle')} description={t('settings.basicDescription')}>
@@ -267,6 +269,10 @@ export default function SettingsPage() {
             <PhonePreview business={preview} services={services} />
           </aside>
         </div>
+        <div className="mt-8 xl:max-w-[calc(100%-372px)]">
+          <ChangePasswordCard />
+        </div>
+        </>
       )}
     </>
   );

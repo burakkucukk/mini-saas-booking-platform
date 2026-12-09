@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const env = require('../config/env');
@@ -8,12 +9,16 @@ const { Validator } = require('../utils/validators');
 const { slugify } = require('../utils/slug');
 const { normalizeMobile, PHONE_ERROR } = require('../utils/phone');
 const userRepo = require('../repositories/userRepository');
+const resetRepo = require('../repositories/passwordResetRepository');
 const businessRepo = require('../repositories/businessRepository');
 const workingHoursRepo = require('../repositories/workingHoursRepository');
 const staffRepo = require('../repositories/staffRepository');
 
 // Default schedule created for every new business: Mon-Fri 09:00-18:00 (0 = Sunday).
 const DEFAULT_HOURS = [1, 2, 3, 4, 5].map((dayOfWeek) => ({ dayOfWeek, startTime: '09:00', endTime: '18:00' }));
+
+const RESET_TOKEN_TTL_MIN = 15;
+const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -213,4 +218,63 @@ async function me(userId) {
   };
 }
 
-module.exports = { register, registerCustomer, login, googleLogin, me };
+/**
+ * Changes the signed-in user's password. Accounts without a local password (Google sign-up) may set one
+ * without a current password; everyone else must prove the current one.
+ */
+async function changePassword(userId, input) {
+  const v = new Validator();
+  const newPassword = v.password(input.newPassword, 'newPassword');
+  v.throwIfInvalid();
+
+  const user = await userRepo.findAuthById(userId);
+  if (!user) throw AppError.unauthorized('Account no longer exists.');
+  if (user.password_hash) {
+    const current = typeof input.currentPassword === 'string' ? input.currentPassword : '';
+    if (!current || !(await bcrypt.compare(current, user.password_hash))) {
+      throw new AppError(400, 'INVALID_CURRENT_PASSWORD', 'Current password is incorrect.');
+    }
+  }
+  await userRepo.updatePasswordHash(null, user.id, await bcrypt.hash(newPassword, env.bcryptSaltRounds));
+  return { message: 'Password updated.' };
+}
+
+/**
+ * Starts a password reset. The response is identical for known and unknown emails (no account enumeration).
+ * There is no SMTP: outside production the reset link is returned as `demoResetUrl` (sandbox convenience).
+ */
+async function forgotPassword(input) {
+  const v = new Validator();
+  const email = v.email(input.email);
+  v.throwIfInvalid();
+
+  const response = { message: 'If an account exists for this email, a password reset link has been sent.' };
+  const user = await userRepo.findByEmail(email);
+  if (!user) return response;
+
+  const token = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MIN * 60 * 1000);
+  await resetRepo.create(null, user.id, sha256(token), expiresAt);
+  if (env.nodeEnv !== 'production') response.demoResetUrl = `/reset-password?token=${token}`;
+  return response;
+}
+
+/** Completes a reset: validates the token, sets the new password and burns the token in one transaction. */
+async function resetPassword(input) {
+  const v = new Validator();
+  const newPassword = v.password(input.newPassword, 'newPassword');
+  v.throwIfInvalid();
+  const invalid = () => new AppError(400, 'INVALID_OR_EXPIRED_RESET_TOKEN', 'This reset link is invalid or has expired.');
+  if (typeof input.token !== 'string' || !input.token) throw invalid();
+
+  const passwordHash = await bcrypt.hash(newPassword, env.bcryptSaltRounds);
+  await withTransaction(async (client) => {
+    const row = await resetRepo.lockValidByHash(client, sha256(input.token));
+    if (!row) throw invalid();
+    await userRepo.updatePasswordHash(client, row.user_id, passwordHash);
+    await resetRepo.markUsed(client, row.id);
+  });
+  return { message: 'Password has been reset. You can now sign in.' };
+}
+
+module.exports = { register, registerCustomer, login, googleLogin, me, changePassword, forgotPassword, resetPassword };

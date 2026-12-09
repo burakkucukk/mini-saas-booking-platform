@@ -110,7 +110,14 @@ export default function LoginPage() {
       {!isBusiness && <GoogleSignIn text="signin_with" />}
       <form onSubmit={submit} className="space-y-5" noValidate>
         <Input label={t('auth.email')} type="email" autoComplete="email" placeholder={isBusiness ? t('auth.emailPlaceholderBusiness') : t('auth.emailPlaceholder')} value={form.email} onChange={set('email')} error={errors.email} />
-        <PasswordInput label={t('auth.password')} autoComplete="current-password" placeholder={t('auth.passwordPlaceholder')} value={form.password} onChange={set('password')} error={errors.password} />
+        <div>
+          <PasswordInput label={t('auth.password')} autoComplete="current-password" placeholder={t('auth.passwordPlaceholder')} value={form.password} onChange={set('password')} error={errors.password} />
+          <div className="mt-2 text-right">
+            <Link to="/forgot-password" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 focus:outline-none focus-visible:underline">
+              {t('auth.forgotLink')}
+            </Link>
+          </div>
+        </div>
         <Button type="submit" loading={loading} className="w-full">
           {t('auth.signIn')}
         </Button>
