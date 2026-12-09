@@ -15,7 +15,7 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const nextId = useRef(1);
 
-  const dismiss = useCallback((id) => setToasts((list) => list.filter((t) => t.id !== id)), []);
+  const dismiss = useCallback((id) => setToasts((list) => list.filter((item) => item.id !== id)), []);
 
   const push = useCallback(
     (type, message) => {
@@ -42,20 +42,20 @@ export function ToastProvider({ children }) {
         aria-live="polite"
         className="pointer-events-none fixed inset-x-0 top-4 z-[100] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end"
       >
-        {toasts.map((t) => {
-          const s = STYLES[t.type];
+        {toasts.map((item) => {
+          const s = STYLES[item.type];
           const Icon = s.icon;
           return (
             <div
-              key={t.id}
+              key={item.id}
               role="status"
               className="pointer-events-auto flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white py-3 pl-0 pr-3 shadow-lg"
             >
               <span className={`h-full w-1 self-stretch ${s.bar}`} />
               <Icon size={20} className={`mt-0.5 shrink-0 ${s.iconColor}`} />
-              <p className="flex-1 text-sm font-medium text-slate-700">{t.message}</p>
+              <p className="flex-1 text-sm font-medium text-slate-700">{item.message}</p>
               <button
-                onClick={() => dismiss(t.id)}
+                onClick={() => dismiss(item.id)}
                 aria-label={t('common.dismissNotification')}
                 className="rounded p-0.5 text-slate-400 hover:text-slate-600"
               >

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, CalendarCheck, CalendarDays, Clock, Contact, CreditCard, LayoutDashboard, LogOut, Menu, Briefcase, ShieldAlert, Settings, Star, Users, X } from 'lucide-react';
 import api from '../../api/client';
@@ -45,6 +45,11 @@ function SuspendedBanner() {
 function SidebarContent({ onNavigate }) {
   const { user, business, logout } = useAuth();
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const signOut = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
   const initials = user.name
     .split(' ')
     .map((p) => p[0])
@@ -91,7 +96,7 @@ function SidebarContent({ onNavigate }) {
             <p className="truncate text-sm font-medium text-white">{user.name}</p>
             <p className="truncate text-xs text-slate-400">{user.email}</p>
           </div>
-          <button onClick={logout} aria-label={t('nav.signOut')} title={t('nav.signOut')} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
+          <button onClick={signOut} aria-label={t('nav.signOut')} title={t('nav.signOut')} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
             <LogOut size={18} />
           </button>
         </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../../components/ui/LanguageToggle';
 import { Building2, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
@@ -13,6 +13,11 @@ const NAV = [
 function Sidebar({ onNavigate }) {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const signOut = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
   return (
     <div className="flex h-full flex-col bg-slate-950 text-slate-300">
       <div className="flex items-center gap-3 px-5 py-5">
@@ -47,7 +52,7 @@ function Sidebar({ onNavigate }) {
             <p className="truncate text-sm font-medium text-white">{user.name}</p>
             <p className="truncate text-xs text-slate-500">{user.email}</p>
           </div>
-          <button onClick={logout} aria-label={t('nav.signOut')} title={t('nav.signOut')} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-900 hover:text-white">
+          <button onClick={signOut} aria-label={t('nav.signOut')} title={t('nav.signOut')} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-900 hover:text-white">
             <LogOut size={18} />
           </button>
         </div>

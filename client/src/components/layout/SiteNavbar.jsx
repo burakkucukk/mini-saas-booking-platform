@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CalendarCheck, LogOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
@@ -12,9 +12,11 @@ export default function SiteNavbar() {
   const { user, isOwner, isCustomer, isSuperAdmin, logout } = useAuth();
   const toast = useToast();
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const signOut = () => {
     logout();
+    navigate('/login', { replace: true });
     toast.info(t('auth.signedOut'));
   };
 
@@ -57,8 +59,8 @@ export default function SiteNavbar() {
               <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-4">
                 {t('nav.signIn')}
               </Link>
-              <Link to="/register?role=business" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 sm:px-4">
-                {t('nav.listYourBusiness')}
+              <Link to="/register" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 sm:px-4">
+                {t('nav.signUp')}
               </Link>
             </>
           )}
