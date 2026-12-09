@@ -20,16 +20,16 @@ const plusMin = (offsetDays, hhmm, mins) => {
   return ts(offsetDays, `${pad(Math.floor(total / 60))}:${pad(total % 60)}`);
 };
 
-async function insertBusiness(client, { owner, business, staff, services, hours }) {
+async function insertBusiness(client, { owner, business, staff, services, hours, plan = 'free' }) {
   const hash = await bcrypt.hash(DEMO_PASSWORD, env.bcryptSaltRounds);
   const u = await client.query(
     `INSERT INTO users (name, email, password_hash, role) VALUES ($1,$2,$3,'owner') RETURNING id`,
     [owner.name, owner.email, hash]
   );
   const b = await client.query(
-    `INSERT INTO businesses (name, slug, owner_id, category, address, phone, bio, latitude, longitude, accent_color)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-    [business.name, business.slug, u.rows[0].id, business.category, business.address, business.phone, business.bio, business.lat, business.lng, business.accent || '#4f46e5']
+    `INSERT INTO businesses (name, slug, owner_id, category, address, phone, bio, latitude, longitude, accent_color, plan)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+    [business.name, business.slug, u.rows[0].id, business.category, business.address, business.phone, business.bio, business.lat, business.lng, business.accent || '#4f46e5', plan]
   );
   const businessId = b.rows[0].id;
 
@@ -55,7 +55,7 @@ async function insertBusiness(client, { owner, business, staff, services, hours 
       [businessId, h.day, h.start, h.end, h.breakStart || null, h.breakEnd || null]
     );
   }
-  return { businessId, serviceIds, staffIds };
+  return { businessId, serviceIds, staffIds, hours };
 }
 
 async function insertAppointments(client, { businessId, staffIds }, durations, prices, rows) {
@@ -107,6 +107,61 @@ async function insertReview(client, biz, { appointmentId, customer, rating, comm
   );
 }
 
+// Deterministic pseudo-random numbers so every reset produces the same demo data.
+function makeRandom(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+}
+
+const HISTORY_CLIENTS = [
+  'Emily Carter', 'Noah Fisher', 'Ava Mitchell', 'Lucas Hart', 'Mia Turner', 'Ethan Brooks', 'Chloe Adams',
+  'Oliver Price', 'Grace Howard', 'Henry Cole', 'Zoe Bennett', 'Jack Morris',
+];
+
+/**
+ * Spreads past appointments over the last 30 days (about 70% completed, 15% cancelled, 15% no-show) so the
+ * analytics charts, staff performance and CRM look realistic. A staff member never gets two bookings at the same time.
+ */
+async function insertHistory(client, biz, seedNo) {
+  const rand = makeRandom(seedNo);
+  const { rows: services } = await client.query('SELECT id, duration_min, price FROM services WHERE business_id = $1 ORDER BY id', [biz.businessId]);
+  const hoursByDay = new Map(biz.hours.map((h) => [h.day, h]));
+  const busy = new Map(); // "staffId|daysAgo" -> start minutes already booked
+
+  for (let daysAgo = 30; daysAgo >= 1; daysAgo -= 1) {
+    const day = hoursByDay.get(addDays(-daysAgo).getDay());
+    if (!day) continue;
+    const openH = Number(day.start.split(':')[0]);
+    const closeH = Number(day.end.split(':')[0]);
+    for (const staffId of biz.staffIds) {
+      const bookings = Math.floor(rand() * 3) + (rand() < 0.5 ? 1 : 0);
+      for (let i = 0; i < bookings; i += 1) {
+        const hour = openH + Math.floor(rand() * Math.max(1, closeH - openH - 2));
+        const time = `${pad(hour)}:${rand() < 0.5 ? '00' : '30'}`;
+        const startMin = hour * 60 + Number(time.slice(3));
+        const inBreak = day.breakStart && time >= day.breakStart && time < day.breakEnd;
+        const taken = busy.get(`${staffId}|${daysAgo}`) || [];
+        // Services last at most 60 minutes, so starts at least 60 minutes apart can never overlap.
+        if (inBreak || taken.some((m) => Math.abs(m - startMin) < 60)) continue;
+        busy.set(`${staffId}|${daysAgo}`, [...taken, startMin]);
+        const service = services[Math.floor(rand() * services.length)];
+        const roll = rand();
+        const status = roll < 0.7 ? 'completed' : roll < 0.85 ? 'cancelled' : 'no_show';
+        const clientIdx = Math.floor(rand() * HISTORY_CLIENTS.length);
+        await client.query(
+          `INSERT INTO appointments (business_id, service_id, staff_id, client_name, client_phone, start_at, end_at, status, price_snapshot)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+          [biz.businessId, service.id, staffId, HISTORY_CLIENTS[clientIdx], `+90555400${String(clientIdx).padStart(4, '0')}`,
+            ts(-daysAgo, time), plusMin(-daysAgo, time, service.duration_min), status, service.price]
+        );
+      }
+    }
+  }
+}
+
 async function seed() {
   const client = await pool.connect();
   try {
@@ -128,6 +183,7 @@ async function seed() {
         lat: 40.9877,
         lng: 29.0279,
       },
+      plan: 'pro',
       staff: [
         ['Alex Morgan', 'Master Barber & Owner'],
         ['Jordan Blake', 'Senior Barber'],
@@ -221,6 +277,7 @@ async function seed() {
         lng: 28.9835,
         accent: '#db2777',
       },
+      plan: 'pro',
       staff: [
         ['Sofia Laurent', 'Lead Esthetician & Owner'],
         ['Maya Quinn', 'Nail Artist'],
@@ -235,7 +292,7 @@ async function seed() {
       hours: openDays('10:00', '19:00', '14:00', '14:30', [1, 2, 3, 4, 5, 6]),
     });
 
-    await insertBusiness(client, {
+    const clinic = await insertBusiness(client, {
       owner: { name: 'Dr. Daniel Hayes', email: 'clinic@demo.com' },
       business: {
         name: 'Bosphorus Family Clinic',
@@ -259,6 +316,15 @@ async function seed() {
       ],
       hours: openDays('09:00', '17:00', '12:00', '13:00'),
     });
+
+    // Platform super admin (manages businesses and plans at /super-admin).
+    await client.query(
+      "INSERT INTO users (name, email, password_hash, role) VALUES ('Platform Admin', 'admin@demo.com', $1, 'super_admin')",
+      [await bcrypt.hash(DEMO_PASSWORD, env.bcryptSaltRounds)]
+    );
+
+    // Last 30 days of history for the analytics dashboards (completed / cancelled / no-show mix).
+    for (const [i, biz] of [barber, diet, tailor, beauty, clinic].entries()) await insertHistory(client, biz, 1000 + i * 77);
 
     // Days off: the whole barbershop is closed on a holiday, and one barber is on leave.
     await client.query(
@@ -385,6 +451,8 @@ async function seed() {
     console.log('Seed complete.');
     console.log(`  barber@demo.com / ${DEMO_PASSWORD}     -> /book/classic-cuts`);
     console.log(`  customer@demo.com / ${DEMO_PASSWORD}   -> customer portal (/my-appointments)`);
+    console.log(`  admin@demo.com / ${DEMO_PASSWORD}      -> super admin panel (/super-admin)`);
+    console.log('  Pro plans: Classic Cuts, Luna Beauty. Free plans: the other three.');
     console.log('  tailor@demo.com, beauty@demo.com, clinic@demo.com use the same password.');
     console.log(`  dietitian@demo.com / ${DEMO_PASSWORD}  -> /book/balance-nutrition`);
   } catch (err) {

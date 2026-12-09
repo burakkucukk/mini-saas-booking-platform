@@ -17,6 +17,11 @@ import ReviewsPage from './pages/reviews/ReviewsPage';
 import MyAppointmentsPage from './pages/account/MyAppointmentsPage';
 import ExplorePage from './pages/discover/ExplorePage';
 import BookingPage from './pages/booking/BookingPage';
+import AnalyticsPage from './pages/analytics/AnalyticsPage';
+import BillingPage from './pages/billing/BillingPage';
+import SuperAdminLayout from './pages/superadmin/SuperAdminLayout';
+import OverviewPage from './pages/superadmin/OverviewPage';
+import BusinessesPage from './pages/superadmin/BusinessesPage';
 
 export default function App() {
   return (
@@ -43,7 +48,16 @@ export default function App() {
                   <Route path="services" element={<ServicesPage />} />
                   <Route path="staff" element={<StaffPage />} />
                   <Route path="working-hours" element={<WorkingHoursPage />} />
+                  <Route path="analytics" element={<AnalyticsPage />} />
+                  <Route path="billing" element={<BillingPage />} />
                   <Route path="settings" element={<SettingsPage />} />
+                </Route>
+              </Route>
+
+              <Route element={<ProtectedRoute role="super_admin" />}>
+                <Route path="/super-admin" element={<SuperAdminLayout />}>
+                  <Route index element={<OverviewPage />} />
+                  <Route path="businesses" element={<BusinessesPage />} />
                 </Route>
               </Route>
 

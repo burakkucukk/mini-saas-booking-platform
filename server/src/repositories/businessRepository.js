@@ -28,13 +28,24 @@ async function create(db, { name, slug, ownerId }) {
 }
 
 async function findByOwnerId(ownerId) {
-  const { rows } = await query('SELECT id, name, slug FROM businesses WHERE owner_id = $1', [ownerId]);
+  const { rows } = await query('SELECT id, name, slug, plan, status FROM businesses WHERE owner_id = $1', [ownerId]);
+  return rows[0] || null;
+}
+
+/** Subscription plan and account status of one business. */
+async function getPlanInfo(businessId) {
+  const { rows } = await query('SELECT plan, status FROM businesses WHERE id = $1', [businessId]);
+  return rows[0] || null;
+}
+
+async function setPlan(businessId, plan) {
+  const { rows } = await query('UPDATE businesses SET plan = $2 WHERE id = $1 RETURNING plan, status', [businessId, plan]);
   return rows[0] || null;
 }
 
 async function findBySlug(slug) {
-  const { rows } = await query(`SELECT ${PROFILE_COLUMNS} FROM businesses WHERE slug = $1`, [slug]);
-  return rows[0] ? toProfile(rows[0]) : null;
+  const { rows } = await query(`SELECT ${PROFILE_COLUMNS}, status FROM businesses WHERE slug = $1`, [slug]);
+  return rows[0] ? { ...toProfile(rows[0]), status: rows[0].status } : null;
 }
 
 async function findById(businessId) {
@@ -78,7 +89,8 @@ async function listForExplore() {
             (SELECT COUNT(*) FROM services WHERE business_id = b.id)::int AS service_count,
             (SELECT MIN(price) FROM services WHERE business_id = b.id) AS starting_price,
             COALESCE((SELECT array_agg(title) FROM services WHERE business_id = b.id), '{}') AS service_titles
-     FROM businesses b`
+     FROM businesses b
+     WHERE b.status = 'active'`
   );
   return rows.map((r) => ({
     ...toProfile(r),
@@ -90,4 +102,4 @@ async function listForExplore() {
   }));
 }
 
-module.exports = { updateProfile, setCoverImage, listForExplore, create, findByOwnerId, findBySlug, findById, lockForBooking, findSlugsLike };
+module.exports = { getPlanInfo, setPlan, updateProfile, setCoverImage, listForExplore, create, findByOwnerId, findBySlug, findById, lockForBooking, findSlugsLike };

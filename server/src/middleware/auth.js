@@ -36,4 +36,6 @@ const requireRole = (...roles) => (req, res, next) => {
   next();
 };
 
-module.exports = { authenticate, optionalAuthenticate, requireRole };
+const requireSuperAdmin = requireRole('super_admin');
+
+module.exports = { authenticate, optionalAuthenticate, requireRole, requireSuperAdmin };

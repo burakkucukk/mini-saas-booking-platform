@@ -1,8 +1,8 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-/** Where each role lands after signing in: owners open their dashboard, customers the Explore page. */
-export const homeFor = (role) => (role === 'owner' ? '/dashboard' : '/');
+/** Where each role lands after signing in: owners open their dashboard, the platform admin the admin panel, customers the Explore page. */
+export const homeFor = (role) => (role === 'owner' ? '/dashboard' : role === 'super_admin' ? '/super-admin' : '/');
 
 /** The page a user was heading to before signing in, unless their role may not open it. */
 function landingFor(role, from) {
@@ -10,6 +10,7 @@ function landingFor(role, from) {
   if (!path) return homeFor(role);
   if (path.startsWith('/dashboard') && role !== 'owner') return homeFor(role);
   if (path.startsWith('/my-appointments') && role !== 'customer') return homeFor(role);
+  if (path.startsWith('/super-admin') && role !== 'super_admin') return homeFor(role);
   return `${path}${from.search || ''}`;
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { Eye, EyeOff, Loader2, X } from 'lucide-react';
 
 const BUTTON_VARIANTS = {
   primary: 'bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500 shadow-sm',
@@ -48,6 +48,37 @@ export function Input({ label, error, hint, className = '', fieldClassName = '',
           } ${className}`}
           {...props}
         />
+      )}
+    </Field>
+  );
+}
+
+/** Password field with a show / hide toggle inside the input. */
+export function PasswordInput({ label, error, hint, className = '', fieldClassName = '', ...props }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <Field label={label} error={error} hint={hint} className={fieldClassName}>
+      {(id) => (
+        <div className="relative">
+          <input
+            id={id}
+            type={visible ? 'text' : 'password'}
+            aria-invalid={Boolean(error)}
+            className={`block w-full rounded-lg border bg-white py-2.5 pl-3.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+              error ? 'border-rose-300 focus:ring-rose-200' : 'border-slate-200 focus:border-indigo-400 focus:ring-indigo-100'
+            } ${className}`}
+            {...props}
+          />
+          <button
+            type="button"
+            onClick={() => setVisible((v) => !v)}
+            aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-pressed={visible}
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-400 transition hover:text-slate-600 focus:outline-none focus-visible:text-indigo-600 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+          >
+            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </div>
       )}
     </Field>
   );

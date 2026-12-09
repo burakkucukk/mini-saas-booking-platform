@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, Briefcase, Timer, Trash2 } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
+import PlanLimitBanner from '../../components/billing/PlanLimitBanner';
 import { Button, Card, ConfirmDialog, EmptyState, Input, Modal, PageHeader, Skeleton } from '../../components/ui';
 import { formatDuration, formatPrice } from '../../utils/format';
 
 const EMPTY_FORM = { title: '', durationMin: '30', price: '' };
 
-function ServiceModal({ open, service, onClose, onSaved }) {
+function ServiceModal({ open, service, onClose, onSaved, onLimit }) {
   const toast = useToast();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -34,6 +35,7 @@ function ServiceModal({ open, service, onClose, onSaved }) {
       onSaved();
     } catch (err) {
       const { message, code, fields } = parseError(err);
+      if (code === 'PLAN_LIMIT_REACHED') return onLimit(message);
       setErrors(fields);
       if (code !== 'VALIDATION_ERROR') toast.error(message);
     } finally {
@@ -84,6 +86,7 @@ export default function ServicesPage() {
   const [modal, setModal] = useState({ open: false, service: null });
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [limitMessage, setLimitMessage] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -123,6 +126,8 @@ export default function ServicesPage() {
         description="What your clients can book, how long it takes and what it costs."
         action={services?.length > 0 && <Button icon={Plus} onClick={openAdd}>Add service</Button>}
       />
+
+      {limitMessage && <PlanLimitBanner message={limitMessage} onDismiss={() => setLimitMessage('')} />}
 
       {services === null ? (
         <ListSkeleton />
@@ -174,7 +179,12 @@ export default function ServicesPage() {
         open={modal.open}
         service={modal.service}
         onClose={closeModal}
+        onLimit={(message) => {
+          closeModal();
+          setLimitMessage(message);
+        }}
         onSaved={() => {
+          setLimitMessage('');
           closeModal();
           load();
         }}

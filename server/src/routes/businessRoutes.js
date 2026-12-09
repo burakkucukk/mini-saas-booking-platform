@@ -1,10 +1,11 @@
 const router = require('express').Router();
 const { authenticate, requireRole } = require('../middleware/auth');
 const { uploadCover } = require('../middleware/upload');
+const { blockWritesWhenSuspended } = require('../middleware/businessStatus');
 const controller = require('../controllers/businessController');
 
 // Every /api/business/* route is owner-only.
-router.use(authenticate, requireRole('owner'));
+router.use(authenticate, requireRole('owner'), blockWritesWhenSuspended);
 
 router.get('/profile', controller.getProfile);
 router.put('/profile', controller.updateProfile);
@@ -40,5 +41,12 @@ router.patch('/reviews/:id/reply', controller.replyToReview);
 
 router.get('/customers', controller.listCustomers);
 router.get('/customers/:phone/appointments', controller.getCustomerAppointments);
+
+router.get('/billing', controller.getBilling);
+router.post('/billing/plan', controller.changePlan);
+
+router.get('/analytics', controller.getAnalytics);
+router.get('/export/appointments.csv', controller.exportAppointments);
+router.get('/export/customers.csv', controller.exportCustomers);
 
 module.exports = router;

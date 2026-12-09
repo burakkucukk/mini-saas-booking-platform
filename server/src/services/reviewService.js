@@ -49,6 +49,7 @@ async function create(customerId, input) {
 async function listPublic(slug) {
   const business = await businessRepo.findBySlug(slug);
   if (!business) throw AppError.notFound('Business not found.');
+  if (business.status === 'suspended') throw new AppError(403, 'BUSINESS_SUSPENDED', 'This business is currently unavailable.');
   const [summary, reviews] = await Promise.all([reviewRepo.summaryForBusiness(business.id), reviewRepo.listForBusiness(business.id)]);
   return {
     ...summary,

@@ -8,6 +8,7 @@ const businessRoutes = require('./routes/businessRoutes');
 const customerRoutes = require('./routes/customerRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const publicRoutes = require('./routes/publicRoutes');
+const superAdminRoutes = require('./routes/superAdminRoutes');
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.use('/api/business', businessRoutes);
 app.use('/api/customer', customerRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/public', publicRoutes);
+app.use('/api/super-admin', superAdminRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found.' } });
@@ -49,6 +51,7 @@ app.use((err, req, res, next) => {
     message: status >= 500 ? 'Something went wrong on our side.' : err.message,
   };
   if (err.details) body.details = err.details;
+  if (err.extra && status < 500) Object.assign(body, err.extra);
   res.status(status).json({ error: body });
 });
 

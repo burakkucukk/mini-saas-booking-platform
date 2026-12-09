@@ -7,7 +7,7 @@ import NotificationBell from '../notifications/NotificationBell';
 
 /** Public top bar (Explore + booking page). Adapts to guest / customer / business owner. */
 export default function SiteNavbar() {
-  const { user, isOwner, isCustomer, logout } = useAuth();
+  const { user, isOwner, isCustomer, isSuperAdmin, logout } = useAuth();
   const toast = useToast();
 
   const signOut = () => {
@@ -30,6 +30,11 @@ export default function SiteNavbar() {
           {isOwner && (
             <Link to="/dashboard" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
               Go to Dashboard
+            </Link>
+          )}
+          {isSuperAdmin && (
+            <Link to="/super-admin" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800">
+              Platform Admin
             </Link>
           )}
           {isCustomer && (

@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
+import PlanLimitBanner from '../../components/billing/PlanLimitBanner';
 import { Avatar, Badge, Button, Card, ConfirmDialog, EmptyState, Input, Modal, PageHeader, Skeleton, Toggle } from '../../components/ui';
 
 const EMPTY_FORM = { name: '', title: '', isActive: true };
 
-function StaffModal({ open, member, onClose, onSaved }) {
+function StaffModal({ open, member, onClose, onSaved, onLimit }) {
   const toast = useToast();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -32,6 +33,7 @@ function StaffModal({ open, member, onClose, onSaved }) {
       onSaved();
     } catch (err) {
       const { message, code, fields } = parseError(err);
+      if (code === 'PLAN_LIMIT_REACHED') return onLimit(message);
       setErrors(fields);
       if (code !== 'VALIDATION_ERROR') toast.error(message);
     } finally {
@@ -89,6 +91,7 @@ export default function StaffPage() {
   const [modal, setModal] = useState({ open: false, member: null });
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [limitMessage, setLimitMessage] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -127,6 +130,8 @@ export default function StaffPage() {
         description="The people clients can book with. Each member has their own calendar and days off."
         action={staff?.length > 0 && <Button icon={Plus} onClick={openAdd}>Add staff member</Button>}
       />
+
+      {limitMessage && <PlanLimitBanner message={limitMessage} onDismiss={() => setLimitMessage('')} />}
 
       {staff === null ? (
         <GridSkeleton />
@@ -181,7 +186,12 @@ export default function StaffPage() {
         open={modal.open}
         member={modal.member}
         onClose={closeModal}
+        onLimit={(message) => {
+          closeModal();
+          setLimitMessage(message);
+        }}
         onSaved={() => {
+          setLimitMessage('');
           closeModal();
           load();
         }}

@@ -22,6 +22,7 @@ api.interceptors.response.use(
   (res) => res,
   (error) => {
     const isAuthCall = error.config?.url?.startsWith('/auth/');
+    if (error.response?.data?.error?.code === 'BUSINESS_SUSPENDED') window.dispatchEvent(new CustomEvent('business:suspended'));
     if (error.response?.status === 401 && !isAuthCall && tokenStorage.get()) {
       window.dispatchEvent(new CustomEvent('auth:expired', { detail: error.response.data?.error?.message }));
     }

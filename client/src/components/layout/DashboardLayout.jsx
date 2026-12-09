@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { CalendarCheck, CalendarDays, Clock, Contact, LayoutDashboard, LogOut, Menu, Briefcase, Settings, Star, Users, X } from 'lucide-react';
+import { BarChart3, CalendarCheck, CalendarDays, Clock, Contact, CreditCard, LayoutDashboard, LogOut, Menu, Briefcase, ShieldAlert, Settings, Star, Users, X } from 'lucide-react';
+import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import BookingLink from './BookingLink';
 import NotificationBell from '../notifications/NotificationBell';
@@ -10,14 +11,33 @@ const NAV = [
   { to: '/dashboard/appointments', label: 'Appointments', icon: CalendarDays },
   { to: '/dashboard/customers', label: 'Customers', icon: Contact },
   { to: '/dashboard/reviews', label: 'Reviews', icon: Star },
+  { to: '/dashboard/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/dashboard/services', label: 'Services', icon: Briefcase },
   { to: '/dashboard/staff', label: 'Staff', icon: Users },
   { to: '/dashboard/working-hours', label: 'Working Hours', icon: Clock },
+  { to: '/dashboard/billing', label: 'Billing', icon: CreditCard },
   { to: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
 // Data-dense pages get more horizontal room.
-const WIDE_ROUTES = ['/dashboard/appointments', '/dashboard/customers', '/dashboard/settings'];
+const WIDE_ROUTES = ['/dashboard/appointments', '/dashboard/customers', '/dashboard/settings', '/dashboard/analytics'];
+
+/** Shown on every dashboard page while the platform has suspended this business. */
+function SuspendedBanner() {
+  return (
+    <div role="alert" className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:items-center sm:p-5">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white">
+        <ShieldAlert size={20} />
+      </span>
+      <div>
+        <p className="text-sm font-semibold text-rose-900">Account Suspended</p>
+        <p className="mt-0.5 text-sm text-rose-800/80">
+          Your business is hidden from Explore and your booking page is closed. You can view your data, but changes are disabled. Please contact support to restore access.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function SidebarContent({ onNavigate }) {
   const { user, business, logout } = useAuth();
@@ -36,7 +56,7 @@ function SidebarContent({ onNavigate }) {
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-white">{business.name}</p>
-          <p className="text-xs text-slate-400">Business Owner</p>
+          <p className="text-xs text-slate-400">Business Owner · {business.plan === 'pro' ? 'Pro' : 'Free'}</p>
         </div>
       </div>
 
@@ -78,8 +98,16 @@ function SidebarContent({ onNavigate }) {
 
 export default function DashboardLayout() {
   const [open, setOpen] = useState(false);
-  const { business } = useAuth();
+  const { business, updateBusiness } = useAuth();
   const location = useLocation();
+
+  // Pick up plan / suspension changes made by the platform since the last sign-in.
+  useEffect(() => {
+    api
+      .get('/auth/me')
+      .then(({ data }) => data.business && updateBusiness({ plan: data.business.plan, status: data.business.status }))
+      .catch(() => {});
+  }, [updateBusiness]);
   const wide = WIDE_ROUTES.some((r) => location.pathname.startsWith(r));
 
   return (
@@ -116,6 +144,7 @@ export default function DashboardLayout() {
 
       <main className="lg:pl-64">
         <div key={location.pathname} className={`mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${wide ? 'max-w-7xl' : 'max-w-5xl'}`}>
+          {business.status === 'suspended' && <SuspendedBanner />}
           <Outlet />
         </div>
       </main>

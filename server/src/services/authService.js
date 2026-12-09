@@ -37,13 +37,18 @@ const publicUser = (user, phone) => ({
   ...(user.role === 'customer' ? { phone: phone || null } : {}),
 });
 
+const publicBusiness = (business) =>
+  business
+    ? { id: business.id, name: business.name, slug: business.slug, plan: business.plan || 'free', status: business.status || 'active' }
+    : null;
+
 /** { token, user, business } — business is null for customers. */
 async function buildSession(user, business = null) {
   const phone = user.role === 'customer' ? await userRepo.findLatestPhone(user.id) : null;
   return {
     token: signToken(user, business),
     user: publicUser(user, phone),
-    business: business ? { id: business.id, name: business.name, slug: business.slug } : null,
+    business: publicBusiness(business),
   };
 }
 
@@ -136,7 +141,8 @@ async function login(input) {
   const ok = await bcrypt.compare(input.password, user && user.password_hash ? user.password_hash : DUMMY_HASH);
   if (!user || !user.password_hash || !ok) throw AppError.unauthorized('Invalid email or password.');
 
-  if (user.role === 'customer') return buildSession(user);
+  // Customers and platform admins have no business.
+  if (user.role !== 'owner') return buildSession(user);
   const business = await businessRepo.findByOwnerId(user.id);
   if (!business) throw AppError.forbidden('No business is linked to this account.');
   return buildSession(user, business);
@@ -203,7 +209,7 @@ async function me(userId) {
   const business = await businessRepo.findByOwnerId(user.id);
   return {
     user: publicUser(user),
-    business: business ? { id: business.id, name: business.name, slug: business.slug } : null,
+    business: publicBusiness(business),
   };
 }
 

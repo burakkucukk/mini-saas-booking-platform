@@ -17,7 +17,11 @@ const MS_PER_MIN = 60000;
 async function requireBusiness(slug) {
   const business = await businessRepo.findBySlug(slug);
   if (!business) throw AppError.notFound('Business not found.');
-  return business;
+  if (business.status === 'suspended') {
+    throw new AppError(403, 'BUSINESS_SUSPENDED', 'This business is currently unavailable.');
+  }
+  const { status, ...profile } = business;
+  return profile;
 }
 
 async function requireService(businessId, serviceId) {

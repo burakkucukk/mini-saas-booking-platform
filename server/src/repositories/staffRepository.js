@@ -23,6 +23,11 @@ async function listActive(businessId) {
   return rows.map(toModel);
 }
 
+async function countActive(businessId) {
+  const { rows } = await query('SELECT COUNT(*) AS n FROM staff WHERE business_id = $1 AND is_active', [businessId]);
+  return Number(rows[0].n);
+}
+
 async function findById(businessId, id) {
   const { rows } = await query(`SELECT ${COLUMNS} FROM staff WHERE id = $2 AND business_id = $1`, [businessId, id]);
   return rows[0] ? toModel(rows[0]) : null;
@@ -77,4 +82,4 @@ async function countUpcomingAppointments(businessId, id) {
   return Number(rows[0].n);
 }
 
-module.exports = { listByBusiness, listActive, findById, create, update, remove, deactivate, countActiveExcept, countUpcomingAppointments };
+module.exports = { countActive, listByBusiness, listActive, findById, create, update, remove, deactivate, countActiveExcept, countUpcomingAppointments };

@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronDown, MousePointerClick, Store, User } from 'lucide-react';
+import { ChevronDown, MousePointerClick, ShieldCheck, Store, User } from 'lucide-react';
 import { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AuthShell from '../../components/layout/AuthShell';
 import { GoogleSignIn, RoleTabs } from '../../components/auth/AuthWidgets';
-import { Button, Input } from '../../components/ui';
+import { Button, Input, PasswordInput } from '../../components/ui';
 
 const DEMO_PASSWORD = 'Demo1234!';
 const DEMO_ACCOUNTS = [
   { role: 'business', email: 'barber@demo.com', label: 'Classic Cuts Barbershop', hint: 'Business · Barber' },
   { role: 'business', email: 'dietitian@demo.com', label: 'Balance Nutrition Clinic', hint: 'Business · Dietitian' },
   { role: 'customer', email: 'customer@demo.com', label: 'Deniz Kaya', hint: 'Customer' },
+  { role: 'business', email: 'admin@demo.com', label: 'Platform Admin', hint: 'Super Admin', admin: true },
 ];
 
 function DemoAccounts({ onPick }) {
@@ -36,7 +37,7 @@ function DemoAccounts({ onPick }) {
             <li key={a.email}>
               <button type="button" onClick={() => onPick(a)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-white focus:outline-none focus-visible:bg-white">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 ring-1 ring-slate-200">
-                  {a.role === 'business' ? <Store size={15} /> : <User size={15} />}
+                  {a.admin ? <ShieldCheck size={15} /> : a.role === 'business' ? <Store size={15} /> : <User size={15} />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-slate-800">{a.email}</span>
@@ -106,7 +107,7 @@ export default function LoginPage() {
       {!isBusiness && <GoogleSignIn text="signin_with" />}
       <form onSubmit={submit} className="space-y-5" noValidate>
         <Input label="Email" type="email" autoComplete="email" placeholder={isBusiness ? 'you@business.com' : 'you@example.com'} value={form.email} onChange={set('email')} error={errors.email} />
-        <Input label="Password" type="password" autoComplete="current-password" placeholder="Your password" value={form.password} onChange={set('password')} error={errors.password} />
+        <PasswordInput label="Password" autoComplete="current-password" placeholder="Your password" value={form.password} onChange={set('password')} error={errors.password} />
         <Button type="submit" loading={loading} className="w-full">
           Sign in
         </Button>

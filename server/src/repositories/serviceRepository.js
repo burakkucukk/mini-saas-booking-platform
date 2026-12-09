@@ -16,6 +16,11 @@ async function listByBusiness(businessId) {
   return rows.map(toModel);
 }
 
+async function count(businessId) {
+  const { rows } = await query('SELECT COUNT(*) AS n FROM services WHERE business_id = $1', [businessId]);
+  return Number(rows[0].n);
+}
+
 async function findById(businessId, id) {
   const { rows } = await query(`SELECT ${COLUMNS} FROM services WHERE id = $2 AND business_id = $1`, [businessId, id]);
   return rows[0] ? toModel(rows[0]) : null;
@@ -43,4 +48,4 @@ async function remove(businessId, id) {
   return rowCount > 0;
 }
 
-module.exports = { listByBusiness, findById, create, update, remove };
+module.exports = { count, listByBusiness, findById, create, update, remove };

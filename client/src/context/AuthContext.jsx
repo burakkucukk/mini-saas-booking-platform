@@ -54,6 +54,13 @@ export function AuthProvider({ children }) {
     });
   }, []);
 
+  // The API client fires this when the platform suspends the signed-in business.
+  useEffect(() => {
+    const onSuspended = () => updateBusiness({ status: 'suspended' });
+    window.addEventListener('business:suspended', onSuspended);
+    return () => window.removeEventListener('business:suspended', onSuspended);
+  }, [updateBusiness]);
+
   // The API client fires this when a protected call returns 401.
   useEffect(() => {
     const onExpired = (e) => {
@@ -65,7 +72,7 @@ export function AuthProvider({ children }) {
   }, [logout, toast]);
 
   const value = useMemo(
-    () => ({ user: session?.user ?? null, business: session?.business ?? null, isAuthenticated: Boolean(session), isOwner: session?.user.role === 'owner', isCustomer: session?.user.role === 'customer', login, register, registerCustomer, loginWithGoogle, logout, updateBusiness }),
+    () => ({ user: session?.user ?? null, business: session?.business ?? null, isAuthenticated: Boolean(session), isOwner: session?.user.role === 'owner', isCustomer: session?.user.role === 'customer', isSuperAdmin: session?.user.role === 'super_admin', login, register, registerCustomer, loginWithGoogle, logout, updateBusiness }),
     [session, login, register, registerCustomer, loginWithGoogle, logout, updateBusiness]
   );
 

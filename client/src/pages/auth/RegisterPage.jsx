@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AuthShell from '../../components/layout/AuthShell';
 import { GoogleSignIn, RoleTabs } from '../../components/auth/AuthWidgets';
-import { Button, Input } from '../../components/ui';
+import { Button, Input, PasswordInput } from '../../components/ui';
 
 export default function RegisterPage() {
   const { register, registerCustomer } = useAuth();
@@ -66,7 +66,7 @@ export default function RegisterPage() {
           <Input label="Business name" placeholder="Classic Cuts Barbershop" value={form.businessName} onChange={set('businessName')} error={errors.businessName} hint="Your booking link is generated from this name." />
         )}
         <Input label="Email" type="email" autoComplete="email" placeholder={isBusiness ? 'you@business.com' : 'you@example.com'} value={form.email} onChange={set('email')} error={errors.email} />
-        <Input label="Password" type="password" autoComplete="new-password" placeholder="At least 8 characters" value={form.password} onChange={set('password')} error={errors.password} />
+        <PasswordInput label="Password" autoComplete="new-password" placeholder="At least 8 characters" value={form.password} onChange={set('password')} error={errors.password} />
         <Button type="submit" loading={loading} className="w-full">
           Create account
         </Button>

@@ -2,6 +2,8 @@ const { pool } = require('../config/db');
 const AppError = require('../utils/AppError');
 const { Validator } = require('../utils/validators');
 const staffRepo = require('../repositories/staffRepository');
+const businessRepo = require('../repositories/businessRepository');
+const plans = require('./planService');
 
 const FK_VIOLATION = '23503';
 
@@ -28,13 +30,27 @@ async function assertNotLastActive(businessId, id) {
 
 const list = (businessId) => staffRepo.listByBusiness(businessId);
 
-const create = (businessId, input) => staffRepo.create(pool, businessId, parseInput(input));
+/** Adding (or re-activating) an active staff member must stay within the plan limit. */
+async function assertWithinPlan(businessId) {
+  const { plan } = await businessRepo.getPlanInfo(businessId);
+  if (plans.isLimitReached(plan, 'staff', await staffRepo.countActive(businessId))) {
+    const limit = plans.limitFor(plan, 'staff');
+    throw AppError.planLimit(`Your ${plan} plan allows up to ${limit} active staff members. Upgrade to Pro to add more.`, { limit, plan });
+  }
+}
+
+async function create(businessId, input) {
+  const data = parseInput(input);
+  if (data.isActive) await assertWithinPlan(businessId);
+  return staffRepo.create(pool, businessId, data);
+}
 
 async function update(businessId, id, input) {
   const data = parseInput(input);
   const current = await staffRepo.findById(businessId, id);
   if (!current) throw AppError.notFound('Staff member not found.');
   if (current.isActive && !data.isActive) await assertNotLastActive(businessId, id);
+  if (!current.isActive && data.isActive) await assertWithinPlan(businessId);
   return staffRepo.update(businessId, id, data);
 }
 

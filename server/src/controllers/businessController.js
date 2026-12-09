@@ -7,6 +7,8 @@ const customerService = require('../services/customerService');
 const dashboardService = require('../services/dashboardService');
 const reviewService = require('../services/reviewService');
 const profileService = require('../services/profileService');
+const billingService = require('../services/billingService');
+const analyticsService = require('../services/analyticsService');
 const { idParam } = require('../utils/validators');
 
 // businessId always comes from the verified JWT (req.user), never from the client.
@@ -120,7 +122,34 @@ async function replyToReview(req, res) {
   res.json(await reviewService.reply(req.user.businessId, req.params.id, req.body || {}));
 }
 
-module.exports = { listReviews, replyToReview,
+async function getBilling(req, res) {
+  res.json(await billingService.getBilling(req.user.businessId));
+}
+
+async function changePlan(req, res) {
+  res.json(await billingService.changePlan(req.user.businessId, req.body || {}));
+}
+
+async function getAnalytics(req, res) {
+  res.json(await analyticsService.getAnalytics(req.user.businessId, req.query.range));
+}
+
+function sendCsv(res, filename, csv) {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(csv);
+}
+
+async function exportAppointments(req, res) {
+  sendCsv(res, 'appointments.csv', await analyticsService.exportAppointmentsCsv(req.user.businessId));
+}
+
+async function exportCustomers(req, res) {
+  sendCsv(res, 'customers.csv', await analyticsService.exportCustomersCsv(req.user.businessId));
+}
+
+module.exports = { getBilling, changePlan, getAnalytics, exportAppointments, exportCustomers, listReviews, replyToReview,
   getProfile, updateProfile, uploadCover, removeCover,
   getDashboard, listAppointments, createAppointment, updateAppointmentStatus, updateAppointmentNotes,
   listCustomers, getCustomerAppointments,
