@@ -22,7 +22,14 @@ app.set('trust proxy', 1);
 
 // CSP is off so Swagger UI's inline scripts/styles work; every other security header stays on.
 // CORP cross-origin lets the Vite dev server (5173) embed images served from /uploads.
-app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+// COOP same-origin-allow-popups keeps the Google Identity Services popup able to postMessage back to the page.
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  })
+);
 app.use(cors({ origin: env.clientOrigin }));
 app.use(express.json({ limit: '100kb' }));
 

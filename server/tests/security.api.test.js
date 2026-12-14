@@ -35,6 +35,11 @@ describe('helmet', () => {
     expect(res.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
   });
 
+  test('cross-origin opener policy allows Google Sign-In popups', async () => {
+    const res = await fetch(`${base}/api/health`);
+    expect(res.headers.get('cross-origin-opener-policy')).toBe('same-origin-allow-popups');
+  });
+
   test('Swagger UI stays usable: no Content-Security-Policy header', async () => {
     const res = await fetch(`${base}/api/docs/`);
     expect(res.status).toBe(200);

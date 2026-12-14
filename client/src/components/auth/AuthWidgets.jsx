@@ -47,16 +47,16 @@ export function OrDivider() {
 // google.accounts.id.initialize() must run once per page load: calling it again (every GoogleSignIn mount, tab switch
 // or prop change) makes GSI log "initialize() is called multiple times". The callback therefore reads the current
 // handlers from this module-level ref, and only renderButton() runs when the button needs (re)drawing.
-let gsiInitialized = false;
 const gsiHandlers = { success: () => {}, error: () => {} };
 
 function initGoogleOnce(clientId) {
-  if (gsiInitialized || !window.google?.accounts?.id) return;
+  // The flag lives on window so it survives Vite HMR module reloads (a module variable would reset).
+  if (window.__miniSaasGsiInitialized || !window.google?.accounts?.id) return;
   window.google.accounts.id.initialize({
     client_id: clientId,
     callback: (response) => (response?.credential ? gsiHandlers.success(response) : gsiHandlers.error()),
   });
-  gsiInitialized = true;
+  window.__miniSaasGsiInitialized = true;
 }
 
 /**
