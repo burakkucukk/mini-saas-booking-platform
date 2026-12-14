@@ -354,6 +354,8 @@
     "anyAssign": "İlk boş uzmanı sizin için atarız",
     "pickDate": "Tarih seçin",
     "availableTimes": "Uygun saatler",
+    "conflictTitle": "Bu saat az önce doldu",
+    "conflictHint": "Başka biri bu saati biraz önce aldı. Saatleri yeniledik; lütfen aşağıdan başka bir saat seç.",
     "noTimesTitle": "Uygun saat yok",
     "noTimesHint": "Bu gün kapalı, tamamen dolu veya seçilen uzman izinli. Başka bir tarih ya da uzman deneyin.",
     "service": "Hizmet",

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  AlertTriangle,
   ArrowLeft,
   Briefcase,
   CalendarPlus,
@@ -153,9 +154,15 @@ function StaffPicker({ staff, value, onChange }) {
   );
 }
 
-function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDate, onTime, refreshKey, onSlotsLoaded }) {
+function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDate, onTime, refreshKey, onSlotsLoaded, conflict }) {
   const { t, i18n } = useTranslation();
   const [slots, setSlots] = useState(null);
+  const timesRef = useRef(null);
+
+  // After a 409 the user lands here: bring the time picker (and its alert) into view instead of the page top.
+  useEffect(() => {
+    if (conflict) timesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [conflict]);
   const days = useMemo(() => {
     const start = new Date();
     return Array.from({ length: DAYS_AHEAD }, (_, i) => {
@@ -204,7 +211,17 @@ function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDa
         ))}
       </div>
 
-      <h2 className="mb-3 mt-6 text-sm font-semibold text-slate-700">{t('booking.availableTimes')} · {formatLongDate(date)}</h2>
+      <div ref={timesRef} className="scroll-mt-24" />
+      {conflict && (
+        <div role="alert" className="mb-4 mt-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-amber-900">{t('booking.conflictTitle')}</p>
+            <p className="mt-0.5 text-sm text-amber-800/90">{t('booking.conflictHint')}</p>
+          </div>
+        </div>
+      )}
+      <h2 className={`mb-3 text-sm font-semibold text-slate-700 ${conflict ? '' : 'mt-6'}`}>{t('booking.availableTimes')} · {formatLongDate(date)}</h2>
       {slots === null ? (
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
           {Array.from({ length: 12 }, (_, i) => (
@@ -322,6 +339,7 @@ export default function BookingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [conflict, setConflict] = useState(false);
 
   useEffect(() => {
     api
@@ -363,9 +381,9 @@ export default function BookingPage() {
 
   const onSlotsLoaded = useCallback((message) => toast.error(message), [toast]);
 
-  const goTo = (n) => {
+  const goTo = (n, { scroll = true } = {}) => {
     setStep(n);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const selectService = (s) => {
@@ -377,11 +395,13 @@ export default function BookingPage() {
   const selectStaff = (id) => {
     setStaffId(id);
     setTime(null);
+    setConflict(false);
   };
 
   const selectDate = (d) => {
     setDate(d);
     setTime(null);
+    setConflict(false);
   };
 
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -418,8 +438,9 @@ export default function BookingPage() {
         // Slot gone: tell the user, drop the selection and reload fresh availability.
         toast.error(message);
         setTime(null);
+        setConflict(true);
         setRefreshKey((k) => k + 1);
-        goTo(1);
+        goTo(1, { scroll: false });
       } else if (status === 400) {
         setErrors(fields);
         toast.error(message);
@@ -437,6 +458,7 @@ export default function BookingPage() {
     setStaffId(ANY);
     setTime(null);
     setForm(emptyForm());
+    setConflict(false);
     setDate(toDateStr(new Date()));
     goTo(0);
   };
@@ -490,8 +512,12 @@ export default function BookingPage() {
                 date={date}
                 time={time}
                 onDate={selectDate}
-                onTime={setTime}
+                onTime={(s) => {
+                  setTime(s);
+                  setConflict(false);
+                }}
                 refreshKey={refreshKey}
+                conflict={conflict}
                 onSlotsLoaded={onSlotsLoaded}
               />
             )}

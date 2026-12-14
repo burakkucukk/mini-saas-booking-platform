@@ -14,7 +14,7 @@ export default function BusinessCard({ business: b }) {
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
-      <Link to={`/book/${b.slug}`} tabIndex={-1} aria-hidden="true" className="relative block h-40 overflow-hidden">
+      <Link to={`/book/${b.slug}`} aria-label={b.name} className="relative block h-40 overflow-hidden">
         <CoverImage
           src={b.coverImageUrl}
           loading="lazy"

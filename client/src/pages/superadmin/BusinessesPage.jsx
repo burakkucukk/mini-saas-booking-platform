@@ -113,7 +113,7 @@ export default function BusinessesPage() {
           <EmptyState icon={Building2} title={t('superAdmin.noBusinessesTitle')} description={t('superAdmin.noBusinessesHint')} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] text-left text-sm">
+            <table className="w-full min-w-[1100px] text-left text-sm">
               <thead className="bg-slate-50/70 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-medium">{t('superAdmin.colBusiness')}</th>
@@ -130,9 +130,9 @@ export default function BusinessesPage() {
               <tbody className="divide-y divide-slate-100">
                 {businesses.map((b) => (
                   <tr key={b.id} className={`transition hover:bg-slate-50/60 ${b.status === 'suspended' ? 'bg-rose-50/30' : ''}`}>
-                    <td className="px-5 py-3.5">
+                    <td className="whitespace-nowrap px-5 py-3.5">
                       <p className="font-semibold text-slate-900">{b.name}</p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                      <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-500">
                         <span className="font-mono">/{b.slug}</span> · {t(`category.${b.category}`, { defaultValue: b.category })}
                         <a href={`/book/${b.slug}`} target="_blank" rel="noreferrer" aria-label={t('superAdmin.openBookingPage', { name: b.name })} className="text-slate-400 hover:text-indigo-600">
                           <ExternalLink size={12} />
@@ -154,13 +154,13 @@ export default function BusinessesPage() {
                     <td className="px-3 py-3.5 text-right tabular-nums text-slate-700">{b.appointmentCount}</td>
                     <td className="px-3 py-3.5 text-right font-semibold tabular-nums text-emerald-600">{formatPrice(b.completedRevenue)}</td>
                     <td className="px-5 py-3.5">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="secondary" className="!px-3 !py-1.5" icon={Repeat} disabled={busyId === b.id} onClick={() => switchPlan(b)}>
+                      <div className="flex justify-end gap-2 whitespace-nowrap">
+                        <Button variant="secondary" className="!px-3 !py-1.5 whitespace-nowrap" icon={Repeat} disabled={busyId === b.id} onClick={() => switchPlan(b)}>
                           {b.plan === 'pro' ? t('superAdmin.toFree') : t('superAdmin.toPro')}
                         </Button>
                         <Button
                           variant={b.status === 'active' ? 'secondary' : 'primary'}
-                          className={`!px-3 !py-1.5 ${b.status === 'active' ? 'hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600' : ''}`}
+                          className={`!px-3 !py-1.5 whitespace-nowrap ${b.status === 'active' ? 'hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600' : ''}`}
                           icon={b.status === 'active' ? Ban : CheckCircle2}
                           disabled={busyId === b.id}
                           onClick={() => toggleStatus(b)}

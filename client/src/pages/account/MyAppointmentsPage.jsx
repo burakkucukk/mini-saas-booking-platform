@@ -46,7 +46,7 @@ function FavoriteCard({ business: b }) {
   const accent = b.accentColor || '#4f46e5';
   return (
     <article className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft transition hover:-translate-y-0.5 hover:shadow-lg">
-      <Link to={`/book/${b.slug}`} className="relative block h-32 overflow-hidden" tabIndex={-1} aria-hidden="true">
+      <Link to={`/book/${b.slug}`} aria-label={b.name} className="relative block h-32 overflow-hidden">
         {b.coverImageUrl ? (
           <img src={b.coverImageUrl} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         ) : (

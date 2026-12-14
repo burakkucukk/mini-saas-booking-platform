@@ -50,10 +50,10 @@ export default function ChangePasswordCard() {
           <p className="mt-0.5 text-sm text-slate-500">{t('password.description')}</p>
         </div>
       </div>
-      <form onSubmit={submit} noValidate className="mt-6 max-w-md space-y-4">
-        <PasswordInput label={t('password.current')} hint={t('password.currentHint')} autoComplete="current-password" value={form.currentPassword} onChange={set('currentPassword')} error={errors.currentPassword} />
-        <PasswordInput label={t('password.new')} hint={t('password.newHint')} autoComplete="new-password" value={form.newPassword} onChange={set('newPassword')} error={errors.newPassword} />
-        <PasswordInput label={t('password.confirm')} autoComplete="new-password" value={form.confirmPassword} onChange={set('confirmPassword')} error={errors.confirmPassword} />
+      <form onSubmit={submit} noValidate autoComplete="off" className="mt-6 max-w-md space-y-4">
+        <PasswordInput label={t('password.current')} hint={t('password.currentHint')} name="verify-old-secret" autoComplete="new-password" value={form.currentPassword} onChange={set('currentPassword')} error={errors.currentPassword} />
+        <PasswordInput label={t('password.new')} hint={t('password.newHint')} name="fresh-secret" autoComplete="new-password" value={form.newPassword} onChange={set('newPassword')} error={errors.newPassword} />
+        <PasswordInput label={t('password.confirm')} name="fresh-secret-confirm" autoComplete="new-password" value={form.confirmPassword} onChange={set('confirmPassword')} error={errors.confirmPassword} />
         <Button type="submit" loading={saving}>
           {t('password.submit')}
         </Button>

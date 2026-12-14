@@ -19,8 +19,8 @@ function Sidebar({ onNavigate }) {
     navigate('/login', { replace: true });
   };
   return (
-    <div className="flex h-full flex-col bg-slate-950 text-slate-300">
-      <div className="flex items-center gap-3 px-5 py-5">
+    <div className="flex h-dvh flex-col overflow-hidden bg-slate-950 text-slate-300">
+      <div className="flex shrink-0 items-center gap-3 px-5 py-5">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500 text-white">
           <ShieldCheck size={20} />
         </div>
@@ -29,7 +29,7 @@ function Sidebar({ onNavigate }) {
           <p className="text-xs text-slate-500">{t('superAdmin.subtitle')}</p>
         </div>
       </div>
-      <nav className="flex-1 space-y-1 px-3 py-2">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2">
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -44,7 +44,7 @@ function Sidebar({ onNavigate }) {
           </NavLink>
         ))}
       </nav>
-      <div className="space-y-2 p-3">
+      <div className="shrink-0 space-y-2 p-3">
         <LanguageToggle variant="dark" className="w-full justify-center" />
         <div className="flex items-center gap-3 rounded-xl px-2 py-1.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-semibold text-white">PA</div>

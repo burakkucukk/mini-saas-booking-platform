@@ -17,7 +17,7 @@ export default function AppointmentCard({ appointment: a, upcoming, onCancel, on
   return (
     <article className={`overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft transition hover:shadow-md ${a.status === 'cancelled' ? 'opacity-90' : ''}`}>
       <div className="flex gap-4 p-4 sm:p-5">
-        <Link to={`/book/${a.business.slug}`} aria-hidden="true" tabIndex={-1} className="hidden h-24 w-24 shrink-0 overflow-hidden rounded-xl sm:block">
+        <Link to={`/book/${a.business.slug}`} aria-label={a.business.name} className="hidden h-24 w-24 shrink-0 overflow-hidden rounded-xl sm:block">
           {a.business.coverImageUrl ? (
             <img src={a.business.coverImageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
           ) : (

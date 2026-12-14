@@ -354,6 +354,8 @@
     "anyAssign": "We assign the first free specialist",
     "pickDate": "Pick a date",
     "availableTimes": "Available times",
+    "conflictTitle": "That time was just taken",
+    "conflictHint": "Someone else booked it a moment ago. We've refreshed the times below — please pick another one.",
     "noTimesTitle": "No available times",
     "noTimesHint": "This day is closed, fully booked or the chosen specialist is away. Try another date or specialist.",
     "service": "Service",
