@@ -57,6 +57,27 @@ async function makeCover(businessId, photoId) {
   });
 }
 
+/**
+ * Applies a new gallery order. `photoIds` must be exactly this business's photos (no more, no fewer, no duplicates);
+ * returns null otherwise. Runs under the business row lock and mirrors the first photo into the cover column.
+ */
+async function reorder(businessId, photoIds) {
+  return withTransaction(async (client) => {
+    await client.query('SELECT id FROM businesses WHERE id = $1 FOR UPDATE', [businessId]);
+    const { rows } = await client.query('SELECT id FROM business_photos WHERE business_id = $1', [businessId]);
+    const owned = new Set(rows.map((r) => r.id));
+    if (photoIds.length !== owned.size || new Set(photoIds).size !== photoIds.length || !photoIds.every((id) => owned.has(id))) return null;
+    await client.query(
+      `UPDATE business_photos p SET sort_order = o.ord - 1
+       FROM unnest($2::int[]) WITH ORDINALITY AS o(id, ord)
+       WHERE p.id = o.id AND p.business_id = $1`,
+      [businessId, photoIds]
+    );
+    await normalizeAndSyncCover(client, businessId);
+    return listByBusiness(businessId, client);
+  });
+}
+
 /** Deletes one photo; returns { removedUrl, photos } or null when it is not this business's photo. */
 async function remove(businessId, photoId) {
   return withTransaction(async (client) => {
@@ -85,4 +106,4 @@ async function replaceCover(businessId, url) {
   });
 }
 
-module.exports = { listByBusiness, addMany, makeCover, remove, replaceCover };
+module.exports = { listByBusiness, addMany, makeCover, reorder, remove, replaceCover };

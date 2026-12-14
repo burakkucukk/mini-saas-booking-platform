@@ -118,6 +118,22 @@ export default function SettingsPage() {
     files.forEach((f) => body.append('photos', f));
     return mutatePhotos(() => api.post('/business/photos', body), 'settings.photosUploaded');
   };
+  /** Optimistic reorder: the list (and the live preview) update instantly, and roll back if the server refuses. */
+  const reorderPhotos = async (nextPhotos) => {
+    const previous = photos;
+    setPhotos(nextPhotos);
+    setUploading(true);
+    try {
+      const { data } = await api.patch('/business/photos/reorder', { photoIds: nextPhotos.map((p) => p.id) });
+      setPhotos(data.business.photos || nextPhotos);
+      toast.success(t('settings.photoReordered'));
+    } catch (err) {
+      setPhotos(previous);
+      toast.error(parseError(err).message);
+    } finally {
+      setUploading(false);
+    }
+  };
   const setCover = (id) => mutatePhotos(() => api.patch(`/business/photos/${id}/cover`), 'settings.coverUpdated');
   const removePhoto = (id) => mutatePhotos(() => api.delete(`/business/photos/${id}`), 'settings.photoRemoved');
 
@@ -192,7 +208,7 @@ export default function SettingsPage() {
 
             <Section title={t('settings.brandingTitle')} description={t('settings.brandingDescription')}>
               <div>
-                <PhotoGalleryManager photos={photos} busy={uploading} onUpload={uploadPhotos} onSetCover={setCover} onRemove={removePhoto} onInvalid={(m) => toast.error(m)} />
+                <PhotoGalleryManager photos={photos} busy={uploading} onUpload={uploadPhotos} onSetCover={setCover} onReorder={reorderPhotos} onRemove={removePhoto} onInvalid={(m) => toast.error(m)} />
               </div>
               <div>
                 <p className="mb-2 text-sm font-medium text-slate-700">{t('settings.brandColour')}</p>

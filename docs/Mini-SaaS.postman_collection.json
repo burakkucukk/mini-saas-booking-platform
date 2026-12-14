@@ -1091,6 +1091,49 @@
           }
         },
         {
+          "name": "PATCH /business/photos/reorder — Reorder the gallery (photoIds must list every photo once; first = cover)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/business/photos/reorder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "business",
+                "photos",
+                "reorder"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"photoIds\": [\n    3,\n    1,\n    2\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "PATCH /business/photos/:id/cover — Set photo as cover",
           "request": {
             "method": "PATCH",

@@ -158,6 +158,70 @@ describe('owner gallery management', () => {
   });
 });
 
+describe('PATCH /business/photos/reorder', () => {
+  let owner;
+  let photos;
+  const reorder = (o, photoIds) => call('PATCH', '/business/photos/reorder', { token: o.token, body: { photoIds } });
+
+  beforeAll(async () => {
+    owner = await registerOwner('reorder');
+    photos = (await upload(owner, 4)).body.business.photos;
+  });
+
+  test('requires an owner token', async () => {
+    expect((await call('PATCH', '/business/photos/reorder', { body: { photoIds: [] } })).status).toBe(401);
+  });
+
+  test('applies the new order, renumbers 0..n-1 and syncs the cover column', async () => {
+    const ids = photos.map((p) => p.id);
+    const next = [ids[2], ids[0], ids[3], ids[1]];
+    const res = await reorder(owner, next);
+    expect(res.status).toBe(200);
+    const { photos: ordered, coverImageUrl } = res.body.business;
+    expect(ordered.map((p) => p.id)).toEqual(next);
+    expect(ordered.map((p) => p.sortOrder)).toEqual([0, 1, 2, 3]);
+    const first = photos.find((p) => p.id === next[0]);
+    expect(coverImageUrl).toBe(first.imageUrl);
+    expect(await coverOf(owner.businessId)).toBe(first.imageUrl);
+    const pub = await call('GET', `/public/${owner.slug}`);
+    expect(pub.body.business.photos.map((p) => p.id)).toEqual(next);
+  });
+
+  test('rejects incomplete, duplicated, unknown and malformed id lists without changing anything', async () => {
+    const current = (await call('GET', '/business/profile', { token: owner.token })).body.business.photos.map((p) => p.id);
+    const attempts = [
+      current.slice(1), // missing one
+      [...current, current[0]], // duplicate / too many
+      [current[0], current[0], current[1], current[2]], // duplicate, right length
+      [...current.slice(1), 999999999], // unknown id
+      'nope',
+      ['1', '2'],
+    ];
+    for (const photoIds of attempts) {
+      const res = await reorder(owner, photoIds);
+      expect(res.status).toBe(400);
+    }
+    const after = (await call('GET', '/business/profile', { token: owner.token })).body.business.photos.map((p) => p.id);
+    expect(after).toEqual(current);
+  });
+
+  test("a business cannot reorder using another business's photo ids", async () => {
+    const other = await registerOwner('reorder-other');
+    const otherPhotos = (await upload(other, 2)).body.business.photos;
+    const mineBefore = (await call('GET', '/business/profile', { token: owner.token })).body.business.photos.map((p) => p.id);
+
+    const stolen = await reorder(owner, [...mineBefore.slice(0, 3), otherPhotos[0].id]);
+    expect([400, 403]).toContain(stolen.status);
+    const swapped = await reorder(other, [otherPhotos[1].id, mineBefore[0]]);
+    expect([400, 403]).toContain(swapped.status);
+
+    const mineAfter = (await call('GET', '/business/profile', { token: owner.token })).body.business.photos.map((p) => p.id);
+    const otherAfter = (await call('GET', '/business/profile', { token: other.token })).body.business.photos.map((p) => p.id);
+    expect(mineAfter).toEqual(mineBefore);
+    expect(otherAfter).toEqual(otherPhotos.map((p) => p.id));
+  });
+});
+
 describe('multi-tenant isolation', () => {
   test("business A cannot set the cover of, or delete, business B's photo", async () => {
     const a = await registerOwner('iso-a');

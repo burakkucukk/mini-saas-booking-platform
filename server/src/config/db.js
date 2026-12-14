@@ -3,7 +3,8 @@ const env = require('./env');
 
 // Every connection uses the app time zone (Europe/Istanbul).
 const pool = new Pool({
-  ...env.db,
+  ...(env.databaseUrl ? { connectionString: env.databaseUrl } : env.db),
+  ...(env.dbSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   max: 10,
   idleTimeoutMillis: 30000,
   options: '-c timezone=Europe/Istanbul',

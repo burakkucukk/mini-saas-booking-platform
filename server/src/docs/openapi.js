@@ -16,6 +16,7 @@ const ERR = {
   404: 'Not found',
   409: 'Conflict',
   422: 'Unprocessable (business rule)',
+  429: 'Rate limited (RATE_LIMITED)',
 };
 
 function responses(okCode, okDescription, okSchema, errors = []) {
@@ -190,6 +191,13 @@ const paths = {
       body: { required: true, content: { 'multipart/form-data': { schema: obj({ photos: arr(str({ format: 'binary' })) }, ['photos']) } } },
       ok: [201, 'Uploaded; returns the business with its ordered photos', obj({ business: obj() })],
       errors: [400, 403],
+    }),
+  },
+  '/business/photos/reorder': {
+    patch: op('Business Owner', 'Reorder the gallery: photoIds must list every photo of the business exactly once; index 0 becomes the cover (400 INVALID_PHOTO_ORDER otherwise)', {
+      body: jsonBody(obj({ photoIds: arr(int()) }, ['photoIds'])),
+      ok: [200, 'Reordered; returns the business with its ordered photos', obj({ business: obj() })],
+      errors: [400, 403, 429],
     }),
   },
   '/business/photos/{id}/cover': {

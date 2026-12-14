@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { authenticate, requireRole } = require('../middleware/auth');
 const { uploadCover, uploadPhotos } = require('../middleware/upload');
 const { blockWritesWhenSuspended } = require('../middleware/businessStatus');
+const { uploadLimiter } = require('../middleware/rateLimiters');
 const controller = require('../controllers/businessController');
 
 // Every /api/business/* route is owner-only.
@@ -9,9 +10,10 @@ router.use(authenticate, requireRole('owner'), blockWritesWhenSuspended);
 
 router.get('/profile', controller.getProfile);
 router.put('/profile', controller.updateProfile);
-router.post('/cover', uploadCover, controller.uploadCover);
+router.post('/cover', uploadLimiter, uploadCover, controller.uploadCover);
 router.delete('/cover', controller.removeCover);
-router.post('/photos', uploadPhotos, controller.addPhotos);
+router.post('/photos', uploadLimiter, uploadPhotos, controller.addPhotos);
+router.patch('/photos/reorder', controller.reorderPhotos);
 router.patch('/photos/:id/cover', controller.setPhotoCover);
 router.delete('/photos/:id', controller.removePhoto);
 

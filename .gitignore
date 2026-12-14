@@ -1,8 +1,15 @@
 node_modules/
 .env
+.env.*
+!.env.example
 *.log
 dist/
 coverage/
 .DS_Store
+
+# User uploads stay out of Git; only the .gitkeep placeholders are tracked.
 server/uploads/*
 !server/uploads/.gitkeep
+!server/uploads/covers/
+server/uploads/covers/*
+!server/uploads/covers/.gitkeep

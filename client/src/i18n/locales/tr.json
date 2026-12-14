@@ -101,7 +101,9 @@
       "GOOGLE_NOT_CONFIGURED": "Bu sunucuda Google ile giriş yapılandırılmamış.",
       "INVALID_CURRENT_PASSWORD": "Mevcut şifreniz hatalı.",
       "INVALID_OR_EXPIRED_RESET_TOKEN": "Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı isteyin.",
-      "GALLERY_LIMIT_REACHED": "Galeriye en fazla 6 fotoğraf eklenebilir. Yenisini eklemek için bir fotoğrafı silin."
+      "GALLERY_LIMIT_REACHED": "Galeriye en fazla 6 fotoğraf eklenebilir. Yenisini eklemek için bir fotoğrafı silin.",
+      "INVALID_PHOTO_ORDER": "Galeriniz bu sırada değişti. Sayfayı yenileyip tekrar deneyin.",
+      "RATE_LIMITED": "Çok fazla istek gönderdiniz. Lütfen birkaç dakika sonra tekrar deneyin."
     }
   },
   "nav": {
@@ -835,7 +837,12 @@
     "removePhoto": "Sil",
     "removePhotoAria": "{{n}}. fotoğrafı sil",
     "photosUploaded": "Fotoğraflar yüklendi.",
-    "photoRemoved": "Fotoğraf silindi."
+    "photoRemoved": "Fotoğraf silindi.",
+    "photoReordered": "Fotoğraf sırası güncellendi.",
+    "dragToReorder": "Sıralamak için sürükleyin",
+    "movePhotoEarlier": "{{n}}. fotoğrafı öne al",
+    "movePhotoLater": "{{n}}. fotoğrafı arkaya al",
+    "reorderHint": "Sıralamak için fotoğrafları sürükleyin ya da okları kullanın. İlk fotoğraf kapaktır."
   },
   "superAdmin": {
     "title": "Platform Yönetimi",

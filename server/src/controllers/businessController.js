@@ -33,6 +33,10 @@ async function setPhotoCover(req, res) {
   res.json({ business: await profileService.setPhotoCover(req.user.businessId, idParam(req.params.id)) });
 }
 
+async function reorderPhotos(req, res) {
+  res.json({ business: await profileService.reorderPhotos(req.user.businessId, (req.body || {}).photoIds) });
+}
+
 async function removePhoto(req, res) {
   res.json({ business: await profileService.removePhoto(req.user.businessId, idParam(req.params.id)) });
 }
@@ -162,7 +166,7 @@ async function exportCustomers(req, res) {
 }
 
 module.exports = { getBilling, changePlan, getAnalytics, exportAppointments, exportCustomers, listReviews, replyToReview,
-  getProfile, updateProfile, uploadCover, removeCover, addPhotos, setPhotoCover, removePhoto,
+  getProfile, updateProfile, uploadCover, removeCover, addPhotos, setPhotoCover, reorderPhotos, removePhoto,
   getDashboard, listAppointments, createAppointment, updateAppointmentStatus, updateAppointmentNotes,
   listCustomers, getCustomerAppointments,
   listServices, createService, updateService, deleteService,

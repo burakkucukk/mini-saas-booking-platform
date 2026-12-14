@@ -2,6 +2,9 @@ const path = require('path');
 const express = require('express');
 const swaggerUi = require('swagger-ui-express');
 const cors = require('cors');
+const fs = require('fs');
+const helmet = require('helmet');
+const { apiLimiter } = require('./middleware/rateLimiters');
 const openapi = require('./docs/openapi');
 const env = require('./config/env');
 const { query } = require('./config/db');
@@ -14,6 +17,12 @@ const superAdminRoutes = require('./routes/superAdminRoutes');
 
 const app = express();
 
+// Behind Render / Nginx the real client IP comes from X-Forwarded-For (needed by the rate limiters).
+app.set('trust proxy', 1);
+
+// CSP is off so Swagger UI's inline scripts/styles work; every other security header stays on.
+// CORP cross-origin lets the Vite dev server (5173) embed images served from /uploads.
+app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({ origin: env.clientOrigin }));
 app.use(express.json({ limit: '100kb' }));
 
@@ -33,6 +42,7 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), { inde
 app.get('/api/docs.json', (req, res) => res.json(openapi));
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'Mini-SaaS API Docs', swaggerOptions: { persistAuthorization: true } }));
 
+app.use('/api', apiLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/business', businessRoutes);
 app.use('/api/customer', customerRoutes);
@@ -43,6 +53,13 @@ app.use('/api/super-admin', superAdminRoutes);
 app.use('/api', (req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found.' } });
 });
+
+// Single-service production: serve the built SPA (with history fallback) next to the API.
+const clientDist = path.join(__dirname, '..', '..', 'client', 'dist');
+if (env.nodeEnv === 'production' && env.serveClient && fs.existsSync(path.join(clientDist, 'index.html'))) {
+  app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
+  app.get(/^\/(?!api(\/|$)|uploads(\/|$)).*/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+}
 
 // Central error handler. Express 5 forwards rejected async handlers here automatically.
 // eslint-disable-next-line no-unused-vars

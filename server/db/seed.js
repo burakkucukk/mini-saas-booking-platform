@@ -490,9 +490,13 @@ async function seed() {
   }
 }
 
-seed()
-  .catch((err) => {
-    console.error('Seed failed:', err.message);
-    process.exitCode = 1;
-  })
-  .finally(() => pool.end());
+module.exports = { seed };
+
+if (require.main === module) {
+  seed()
+    .catch((err) => {
+      console.error('Seed failed:', err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => pool.end());
+}

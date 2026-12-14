@@ -109,6 +109,17 @@ async function setPhotoCover(businessId, photoId) {
   return getProfile(businessId);
 }
 
+/** Re-orders the whole gallery; the ids must be exactly this business's photos. */
+async function reorderPhotos(businessId, photoIds) {
+  if (!Array.isArray(photoIds) || !photoIds.every((id) => Number.isInteger(id) && id > 0)) {
+    throw AppError.badRequest('photoIds must be an array of photo ids.', { photoIds: 'Array of photo ids is required.' });
+  }
+  if (!(await photoRepo.reorder(businessId, photoIds))) {
+    throw new AppError(400, 'INVALID_PHOTO_ORDER', 'photoIds must list every photo of your gallery exactly once.', { photoIds: 'Must match your gallery photos.' });
+  }
+  return getProfile(businessId);
+}
+
 async function removePhoto(businessId, photoId) {
   const result = await photoRepo.remove(businessId, photoId);
   if (!result) throw AppError.notFound('Photo not found.');
@@ -116,4 +127,4 @@ async function removePhoto(businessId, photoId) {
   return getProfile(businessId);
 }
 
-module.exports = { getProfile, updateProfile, setCover, removeCover, addPhotos, setPhotoCover, removePhoto };
+module.exports = { getProfile, updateProfile, setCover, removeCover, addPhotos, setPhotoCover, reorderPhotos, removePhoto };
