@@ -23,11 +23,13 @@ app.set('trust proxy', 1);
 // CSP is off so Swagger UI's inline scripts/styles work; every other security header stays on.
 // CORP cross-origin lets the Vite dev server (5173) embed images served from /uploads.
 // COOP same-origin-allow-popups keeps the Google Identity Services popup able to postMessage back to the page.
+// Referrer-Policy strict-origin-when-cross-origin sends the Referer header required by OpenStreetMap tiles.
 app.use(
   helmet({
     contentSecurityPolicy: false,
     crossOriginResourcePolicy: { policy: 'cross-origin' },
     crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   })
 );
 app.use(cors({ origin: env.clientOrigin }));
