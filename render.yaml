@@ -9,7 +9,7 @@ services:
     name: mini-saas
     runtime: node
     plan: free
-    buildCommand: npm --prefix client ci && npm --prefix client run build && npm --prefix server ci --omit=dev
+    buildCommand: NODE_ENV=development npm --prefix client ci && npm --prefix client run build && npm --prefix server ci --omit=dev
     startCommand: npm --prefix server start
     healthCheckPath: /api/health
     envVars:
