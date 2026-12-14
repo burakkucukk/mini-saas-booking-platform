@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { GoogleLogin } from '@react-oauth/google';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useGoogleOAuth } from '@react-oauth/google';
 import { Store, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { parseError } from '../../api/client';
@@ -44,24 +44,44 @@ export function OrDivider() {
   );
 }
 
+// google.accounts.id.initialize() must run once per page load: calling it again (every GoogleSignIn mount, tab switch
+// or prop change) makes GSI log "initialize() is called multiple times". The callback therefore reads the current
+// handlers from this module-level ref, and only renderButton() runs when the button needs (re)drawing.
+let gsiInitialized = false;
+const gsiHandlers = { success: () => {}, error: () => {} };
+
+function initGoogleOnce(clientId) {
+  if (gsiInitialized || !window.google?.accounts?.id) return;
+  window.google.accounts.id.initialize({
+    client_id: clientId,
+    callback: (response) => (response?.credential ? gsiHandlers.success(response) : gsiHandlers.error()),
+  });
+  gsiInitialized = true;
+}
+
 /**
  * "Continue with Google" for customers. Hidden when no client id is configured.
  * The ID token goes to POST /auth/google; the app then issues its own JWT. Redirects are handled by the route guard.
  */
-export function GoogleSignIn({ text = 'continue_with' }) {
+export function GoogleSignIn(props) {
+  // The provider (and so useGoogleOAuth) only exists when a client id is configured.
+  return GOOGLE_CLIENT_ID ? <GoogleSignInButton {...props} /> : null;
+}
+
+function GoogleSignInButton({ text = 'continue_with' }) {
   const { loginWithGoogle } = useAuth();
   const toast = useToast();
   const { t, i18n } = useTranslation();
+  const { clientId, scriptLoadedSuccessfully } = useGoogleOAuth();
   const ref = useRef(null);
+  const buttonRef = useRef(null);
   const [width, setWidth] = useState(320);
 
   useLayoutEffect(() => {
     if (ref.current) setWidth(Math.min(400, Math.max(200, Math.floor(ref.current.offsetWidth))));
   }, []);
 
-  if (!GOOGLE_CLIENT_ID) return null;
-
-  const onSuccess = async ({ credential }) => {
+  gsiHandlers.success = async ({ credential }) => {
     try {
       await loginWithGoogle(credential);
       toast.success(t('auth.googleSuccess'));
@@ -69,11 +89,18 @@ export function GoogleSignIn({ text = 'continue_with' }) {
       toast.error(parseError(err).message);
     }
   };
+  gsiHandlers.error = () => toast.error(t('auth.googleFailed'));
+
+  useEffect(() => {
+    if (!scriptLoadedSuccessfully || !buttonRef.current) return;
+    initGoogleOnce(clientId);
+    window.google.accounts.id.renderButton(buttonRef.current, { type: 'standard', theme: 'outline', size: 'large', text, shape: 'pill', width, locale: i18n.language });
+  }, [scriptLoadedSuccessfully, clientId, text, width, i18n.language]);
 
   return (
     <>
       <div ref={ref} className="flex w-full justify-center">
-        <GoogleLogin key={i18n.language} locale={i18n.language} onSuccess={onSuccess} onError={() => toast.error(t('auth.googleFailed'))} text={text} shape="pill" width={String(width)} />
+        <div ref={buttonRef} />
       </div>
       <OrDivider />
     </>
