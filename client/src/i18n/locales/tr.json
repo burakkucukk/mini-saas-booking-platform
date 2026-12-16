@@ -911,7 +911,7 @@
     "sameAsOld": "Yeni şifre mevcut şifreden farklı olmalı."
   },
   "waitlist": {
-    "title": "Gün dolu — boşluk olursa haber verelim mi?",
+    "title": "Uygun saat kalmadı — boşluk olursa haber verelim mi?",
     "activeTitle": "Bildirim açık",
     "hint": "Bu gün için bekleme listesine katılın; iptal edilen veya ertelenen bir randevu yer açtığında uygulama içinde bildirim alın.",
     "activeHint": "Bu gün için bekleme listesindesiniz. Bir saat boşalırsa uygulamada haber vereceğiz.",
@@ -929,6 +929,8 @@
     "notified": "Saat açıldı",
     "waiting": "Bekliyor",
     "bookNow": "Randevu al",
-    "leaveShort": "Çık"
+    "leaveShort": "Çık",
+    "titleSlots": "İstediğin saat dolu mu?",
+    "hintSlots": "Bu gün için yeni bir saat açılırsa bildirim al."
   }
 }

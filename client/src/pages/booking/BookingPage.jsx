@@ -230,12 +230,9 @@ function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDa
           ))}
         </div>
       ) : slots.length === 0 ? (
-        <>
-          <Card className="border-slate-200/80">
-            <EmptyState icon={CalendarX} title={t('booking.noTimesTitle')} description={t('booking.noTimesHint')} />
-          </Card>
-          {date >= toDateStr(new Date()) && <WaitlistCard slug={slug} service={service} staffId={staffId} date={date} />}
-        </>
+        <Card className="border-slate-200/80">
+          <EmptyState icon={CalendarX} title={t('booking.noTimesTitle')} description={t('booking.noTimesHint')} />
+        </Card>
       ) : (
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4" role="listbox" aria-label={t('booking.time')}>
           {slots.map((s) => (
@@ -253,6 +250,10 @@ function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDa
             </button>
           ))}
         </div>
+      )}
+      {/* Shown for every non-past day (open, fully booked or closed) once the slots have loaded. */}
+      {slots !== null && date >= toDateStr(new Date()) && (
+        <WaitlistCard slug={slug} service={service} staffId={staffId} date={date} hasSlots={slots.length > 0} />
       )}
     </div>
   );

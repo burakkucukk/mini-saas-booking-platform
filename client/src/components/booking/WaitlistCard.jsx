@@ -8,7 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { Button, Card } from '../ui';
 
 /** Shown under "no available times": opt in / out of a "tell me if a slot opens" notification for that day. */
-export default function WaitlistCard({ slug, service, staffId, date }) {
+export default function WaitlistCard({ slug, service, staffId, date, hasSlots = false }) {
   const { t } = useTranslation();
   const toast = useToast();
   const { isAuthenticated, isCustomer } = useAuth();
@@ -59,15 +59,15 @@ export default function WaitlistCard({ slug, service, staffId, date }) {
   };
 
   return (
-    <Card className="mt-3 border-indigo-100 bg-indigo-50/50 p-4">
+    <Card className={`mt-3 border-indigo-100 bg-indigo-50/50 ${hasSlots ? 'p-3 sm:p-4' : 'p-4'}`}>
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
           {entry ? <BellRing size={18} aria-hidden="true" /> : <BellOff size={18} aria-hidden="true" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-900">{entry ? t('waitlist.activeTitle') : t('waitlist.title')}</p>
+          <p className="text-sm font-semibold text-slate-900">{entry ? t('waitlist.activeTitle') : hasSlots ? t('waitlist.titleSlots') : t('waitlist.title')}</p>
           <p className="mt-0.5 text-sm text-slate-600">
-            {!isAuthenticated ? t('waitlist.loginHint') : !isCustomer ? t('waitlist.customerOnly') : entry ? t('waitlist.activeHint') : t('waitlist.hint')}
+            {!isAuthenticated ? t('waitlist.loginHint') : !isCustomer ? t('waitlist.customerOnly') : entry ? t('waitlist.activeHint') : hasSlots ? t('waitlist.hintSlots') : t('waitlist.hint')}
           </p>
           <div className="mt-3">
             {!isAuthenticated ? (

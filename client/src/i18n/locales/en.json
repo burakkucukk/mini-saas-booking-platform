@@ -911,7 +911,7 @@
     "sameAsOld": "The new password must be different from the current one."
   },
   "waitlist": {
-    "title": "Fully booked — want us to tell you if a slot opens?",
+    "title": "No times left — want us to tell you if a slot opens?",
     "activeTitle": "Notification is on",
     "hint": "Join the waitlist for this day and we will notify you in the app as soon as a cancelled or moved booking frees up a time.",
     "activeHint": "You're on the waitlist for this day. We'll notify you in the app if a time opens up.",
@@ -929,6 +929,8 @@
     "notified": "Slot opened",
     "waiting": "Waiting",
     "bookNow": "Book now",
-    "leaveShort": "Leave"
+    "leaveShort": "Leave",
+    "titleSlots": "Looking for another time?",
+    "hintSlots": "Get notified if a new slot opens on this day."
   }
 }
