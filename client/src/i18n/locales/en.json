@@ -202,6 +202,10 @@
       "reviewReply": {
         "title": "Review reply",
         "message": "{{business}} replied to your review"
+      },
+      "waitlistSlotOpened": {
+        "title": "A slot opened up",
+        "message": "A slot opened up at {{business}} on {{when}} — book now!"
       }
     }
   },
@@ -905,5 +909,26 @@
     "tooShort": "Password must be at least 8 characters.",
     "mismatch": "Passwords do not match.",
     "sameAsOld": "The new password must be different from the current one."
+  },
+  "waitlist": {
+    "title": "Fully booked — want us to tell you if a slot opens?",
+    "activeTitle": "Notification is on",
+    "hint": "Join the waitlist for this day and we will notify you in the app as soon as a cancelled or moved booking frees up a time.",
+    "activeHint": "You're on the waitlist for this day. We'll notify you in the app if a time opens up.",
+    "loginHint": "Sign in with a customer account to get notified when a slot opens.",
+    "customerOnly": "Only customer accounts can join a waitlist. Please sign in with a customer account.",
+    "loginCta": "Sign in to get notified",
+    "join": "Notify me if a slot opens",
+    "leave": "Notification on — Leave the waitlist",
+    "joined": "You're on the waitlist. We'll let you know if a slot opens.",
+    "left": "You left the waitlist.",
+    "tab": "Waitlist",
+    "emptyTitle": "No waitlists yet",
+    "emptyHint": "When a day is fully booked, tap “Notify me if a slot opens” on the booking page.",
+    "anyStaff": "Any available",
+    "notified": "Slot opened",
+    "waiting": "Waiting",
+    "bookNow": "Book now",
+    "leaveShort": "Leave"
   }
 }

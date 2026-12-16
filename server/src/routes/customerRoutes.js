@@ -13,6 +13,10 @@ router.get('/favorites', controller.listFavorites);
 router.post('/favorites/:businessId', controller.addFavorite);
 router.delete('/favorites/:businessId', controller.removeFavorite);
 
+router.post('/waitlist', controller.joinWaitlist);
+router.get('/waitlist', controller.listWaitlist);
+router.delete('/waitlist/:id', controller.leaveWaitlist);
+
 router.post('/reviews', controller.createReview);
 
 module.exports = router;

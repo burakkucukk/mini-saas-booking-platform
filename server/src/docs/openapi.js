@@ -156,6 +156,15 @@ const paths = {
     post: op('Customer Portal', 'Add favorite (idempotent)', { params: [idParam('businessId')], ok: [201, 'Added', obj()], errors: [403, 404] }),
     delete: op('Customer Portal', 'Remove favorite', { params: [idParam('businessId')], ok: [200, 'Removed', obj()], errors: [403] }),
   },
+  '/customer/waitlist': {
+    get: op('Customer Portal', 'My waitlist entries (active + recently notified)', { ok: [200, 'Entries', obj({ entries: arr(obj()) })], errors: [403] }),
+    post: op('Customer Portal', 'Notify me if a slot opens on a fully booked day', {
+      body: jsonBody(obj({ businessId: int(), slug: str(), serviceId: int(), staffId: str({ description: 'Staff id, or omit / "any" for Any Available' }), date: str({ format: 'date' }) }, ['serviceId', 'date'])),
+      ok: [201, 'Joined', obj({ entry: obj() })],
+      errors: [400, 403, 404, 409, 422],
+    }),
+  },
+  '/customer/waitlist/{id}': { delete: op('Customer Portal', 'Leave the waitlist (own entries only)', { params: [idParam()], ok: [200, 'Left', obj({ cancelled: { type: 'boolean' } })], errors: [403, 404] }) },
   '/customer/reviews': {
     post: op('Customer Portal', 'Review a completed appointment', {
       body: jsonBody(obj({ appointmentId: int(), rating: int({ minimum: 1, maximum: 5 }), comment: str() }, ['appointmentId', 'rating'])),

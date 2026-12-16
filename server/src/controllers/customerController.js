@@ -1,6 +1,7 @@
 const customerAppointmentService = require('../services/customerAppointmentService');
 const favoriteService = require('../services/favoriteService');
 const reviewService = require('../services/reviewService');
+const waitlistService = require('../services/waitlistService');
 const { idParam } = require('../utils/validators');
 
 // The customer id always comes from the verified JWT (req.user.id), never from the client.
@@ -33,4 +34,16 @@ async function createReview(req, res) {
   res.status(201).json(await reviewService.create(req.user.id, req.body || {}));
 }
 
-module.exports = { listAppointments, cancelAppointment, rescheduleAppointment, listFavorites, addFavorite, removeFavorite, createReview };
+async function joinWaitlist(req, res) {
+  res.status(201).json(await waitlistService.join(req.user.id, req.body || {}));
+}
+
+async function listWaitlist(req, res) {
+  res.json(await waitlistService.list(req.user.id));
+}
+
+async function leaveWaitlist(req, res) {
+  res.json(await waitlistService.leave(req.user.id, idParam(req.params.id)));
+}
+
+module.exports = { listAppointments, cancelAppointment, rescheduleAppointment, listFavorites, addFavorite, removeFavorite, createReview, joinWaitlist, listWaitlist, leaveWaitlist };

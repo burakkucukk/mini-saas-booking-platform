@@ -196,7 +196,7 @@ export default function ExplorePage() {
         </div>
       </section>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl overflow-x-clip px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label={t('explore.categoryFilter')}>
             {[ALL_CATEGORY, ...CATEGORIES].map((c) => {
@@ -219,13 +219,13 @@ export default function ExplorePage() {
             })}
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-sm text-slate-500">
-              {t('explore.sort')}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-slate-500 sm:flex-none">
+              <span className="shrink-0">{t('explore.sort')}</span>
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 sm:flex-none focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               >
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value} disabled={s.value === 'nearest' && !origin}>
@@ -235,7 +235,7 @@ export default function ExplorePage() {
                 ))}
               </select>
             </label>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label={t('explore.viewMode')}>
+            <div className="inline-flex shrink-0 rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label={t('explore.viewMode')}>
               {[
                 { value: 'list', label: 'explore.viewList', icon: LayoutGrid },
                 { value: 'map', label: 'explore.viewMap', icon: MapIcon },
@@ -245,7 +245,7 @@ export default function ExplorePage() {
                   type="button"
                   aria-pressed={view === value}
                   onClick={() => setView(value)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                     view === value ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'
                   }`}
                 >
@@ -289,8 +289,8 @@ export default function ExplorePage() {
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
             <div className="order-2 lg:order-1">{grid('sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2')}</div>
             <div className="order-1 lg:order-2">
-              <div className="sticky top-24 overflow-hidden rounded-2xl border border-slate-200/80 shadow-soft">
-                <ExploreMap businesses={businesses} userPoint={userPoint} className="h-72 w-full lg:h-[calc(100vh-8rem)]" />
+              <div className="overflow-hidden rounded-2xl lg:sticky lg:top-24 border border-slate-200/80 shadow-soft">
+                <ExploreMap businesses={businesses} userPoint={userPoint} className="h-[22rem] w-full sm:h-96 lg:h-[calc(100vh-8rem)]" />
               </div>
             </div>
           </div>

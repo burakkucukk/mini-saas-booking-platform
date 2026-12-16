@@ -22,7 +22,7 @@ export default function LanguageToggle({ variant = 'light', className = '' }) {
       onClick={() => setLanguage(next)}
       aria-label={t('language.switchTo', { language: t(`language.${next}`) })}
       title={t('language.switchTo', { language: t(`language.${next}`) })}
-      className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs sm:h-9 sm:gap-1.5 sm:px-2.5 font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${VARIANTS[variant]} ${className}`}
     >
       <Globe size={15} aria-hidden="true" />
       <span className={lang === 'en' ? active : idle}>EN</span>

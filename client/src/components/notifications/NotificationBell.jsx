@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bell, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, CheckCheck, MessageCircle, Star, X } from 'lucide-react';
+import { Bell, BellRing, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, CheckCheck, MessageCircle, Star, X } from 'lucide-react';
 import api from '../../api/client';
 import { timeAgo } from '../../utils/dates';
 import formatNotification from '../../i18n/formatNotification';
@@ -15,6 +15,7 @@ const TYPE_STYLES = {
   booking_rescheduled: { icon: CalendarClock, tone: 'bg-amber-50 text-amber-600' },
   booking_status_changed: { icon: CalendarCheck, tone: 'bg-emerald-50 text-emerald-600' },
   review_received: { icon: Star, tone: 'bg-amber-50 text-amber-500' },
+  waitlist_slot_opened: { icon: BellRing, tone: 'bg-indigo-50 text-indigo-600' },
   review_replied: { icon: MessageCircle, tone: 'bg-sky-50 text-sky-600' },
 };
 const FALLBACK_STYLE = { icon: Bell, tone: 'bg-slate-100 text-slate-500' };

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck, CalendarX, Compass, Heart, History, MapPin, ShieldCheck, Star } from 'lucide-react';
+import { BellRing, CalendarCheck, CalendarX, Compass, Heart, History, MapPin, ShieldCheck, Star } from 'lucide-react';
 import api, { parseError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useFavorites } from '../../context/FavoritesContext';
@@ -23,6 +23,7 @@ const TABS = [
   { id: 'upcoming', label: 'account.upcoming', icon: CalendarCheck },
   { id: 'past', label: 'account.past', icon: History },
   { id: 'favorites', label: 'account.favorites', icon: Heart },
+  { id: 'waitlist', label: 'waitlist.tab', icon: BellRing },
   { id: 'security', label: 'account.security', icon: ShieldCheck },
 ];
 
@@ -98,6 +99,7 @@ export default function MyAppointmentsPage() {
   }, [tabParam]);
   const [appointments, setAppointments] = useState(null);
   const [favorites, setFavorites] = useState(null);
+  const [waitlist, setWaitlist] = useState(null);
   const [rescheduling, setRescheduling] = useState(null);
   const [reviewing, setReviewing] = useState(null);
   const [cancelling, setCancelling] = useState(null);
@@ -105,13 +107,15 @@ export default function MyAppointmentsPage() {
 
   const load = useCallback(async () => {
     try {
-      const [appts, favs] = await Promise.all([api.get('/customer/appointments'), api.get('/customer/favorites')]);
+      const [appts, favs, wait] = await Promise.all([api.get('/customer/appointments'), api.get('/customer/favorites'), api.get('/customer/waitlist')]);
       setAppointments(appts.data.appointments);
       setFavorites(favs.data.favorites);
+      setWaitlist(wait.data.entries);
     } catch (err) {
       toast.error(parseError(err).message);
       setAppointments((prev) => prev ?? []);
       setFavorites((prev) => prev ?? []);
+      setWaitlist((prev) => prev ?? []);
     }
   }, [toast]);
 
@@ -149,7 +153,17 @@ export default function MyAppointmentsPage() {
     }
   };
 
-  const counts = { upcoming: upcoming.length, past: past.length, favorites: visibleFavorites.length };
+  const leaveWaitlist = async (entry) => {
+    try {
+      await api.delete(`/customer/waitlist/${entry.id}`);
+      setWaitlist((list) => list.filter((e) => e.id !== entry.id));
+      toast.success(t('waitlist.left'));
+    } catch (err) {
+      toast.error(parseError(err).message);
+    }
+  };
+
+  const counts = { upcoming: upcoming.length, past: past.length, favorites: visibleFavorites.length, waitlist: (waitlist || []).length };
   const loading = appointments === null;
 
   const emptyUpcoming = (
@@ -181,14 +195,14 @@ export default function MyAppointmentsPage() {
           </div>
         </header>
 
-        <div role="tablist" aria-label={t('nav.myBookings')} className="mb-6 flex gap-1 rounded-xl bg-slate-200/60 p-1">
+        <div role="tablist" aria-label={t('nav.myBookings')} className="mb-6 flex gap-1 overflow-x-auto rounded-xl bg-slate-200/60 p-1">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+              className={`flex shrink-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-xs font-semibold sm:gap-2 sm:px-3 sm:text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                 tab === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
@@ -202,6 +216,33 @@ export default function MyAppointmentsPage() {
           <ChangePasswordCard />
         ) : loading ? (
           <ListSkeleton />
+        ) : tab === 'waitlist' ? (
+          (waitlist || []).length === 0 ? (
+            <Card>
+              <EmptyState icon={BellRing} title={t('waitlist.emptyTitle')} description={t('waitlist.emptyHint')} />
+            </Card>
+          ) : (
+            <ul className="space-y-3">
+              {waitlist.map((e) => (
+                <li key={e.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft">
+                  <div className="min-w-0 flex-1 basis-48">
+                    <p className="truncate text-sm font-semibold text-slate-900">{e.business.name}</p>
+                    <p className="truncate text-sm text-slate-600">{e.service.title} · {e.staff ? e.staff.name : t('waitlist.anyStaff')}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {formatDateLong(e.targetDate)} ·{' '}
+                      <span className={e.status === 'notified' ? 'font-semibold text-emerald-600' : ''}>{e.status === 'notified' ? t('waitlist.notified') : t('waitlist.waiting')}</span>
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Link to={`/book/${e.business.slug}`} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+                      {t('waitlist.bookNow')}
+                    </Link>
+                    <Button variant="secondary" onClick={() => leaveWaitlist(e)}>{t('waitlist.leaveShort')}</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
         ) : tab === 'favorites' ? (
           visibleFavorites.length === 0 ? (
             <Card>

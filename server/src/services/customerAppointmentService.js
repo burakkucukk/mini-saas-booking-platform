@@ -9,6 +9,7 @@ const businessRepo = require('../repositories/businessRepository');
 const workingHoursRepo = require('../repositories/workingHoursRepository');
 const appointmentRepo = require('../repositories/appointmentRepository');
 const notificationService = require('./notificationService');
+const waitlistService = require('./waitlistService');
 
 const withPolicy = (appointment, now = new Date()) => {
   const modifiable = canModifyAppointment(appointment, now);
@@ -44,13 +45,15 @@ function assertModifiable(locked, windowCode, action) {
 }
 
 async function cancel(customerId, id) {
-  await withTransaction(async (client) => {
+  const freed = await withTransaction(async (client) => {
     const locked = await appointmentRepo.lockForCustomer(client, customerId, id);
     if (!locked) throw AppError.notFound('Appointment not found.');
     assertModifiable(locked, 'CANCELLATION_WINDOW_PASSED', 'cancelled');
     await appointmentRepo.setStatusForCustomer(client, customerId, id, 'cancelled');
+    return { businessId: locked.businessId, staffId: locked.staffId, startAt: locked.startAt, customerId };
   });
   await notificationService.notifyCustomerCancelled(id);
+  await waitlistService.notifyWaitlistForFreedSlot(freed);
   return { appointment: withPolicy(await requireOwned(customerId, id)) };
 }
 
@@ -94,7 +97,7 @@ async function reschedule(customerId, id, input) {
   const startAt = zonedToUtc(date, startMin);
   const endAt = zonedToUtc(date, startMin + durationMin);
 
-  await withTransaction(async (client) => {
+  const freed = await withTransaction(async (client) => {
     await businessRepo.lockForBooking(client, businessId);
     const locked = await appointmentRepo.lockForCustomer(client, customerId, id);
     if (!locked) throw AppError.notFound('Appointment not found.');
@@ -111,9 +114,11 @@ async function reschedule(customerId, id, input) {
       throw AppError.conflict('This time slot was just booked by someone else. Please choose another time.', 'SLOT_TAKEN');
     }
     await appointmentRepo.reschedule(client, customerId, id, { staffId: assigned, startAt, endAt });
+    return { businessId, staffId: locked.staffId, startAt: locked.startAt, customerId };
   });
 
   await notificationService.notifyCustomerRescheduled(id);
+  await waitlistService.notifyWaitlistForFreedSlot(freed); // the old slot is free again
   const appointment = await requireOwned(customerId, id);
   return { appointment: withPolicy(appointment), newTime: toHHMM(startMin) };
 }

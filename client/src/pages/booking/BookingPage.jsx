@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import SiteNavbar from '../../components/layout/SiteNavbar';
 import ReviewsSection from '../../components/booking/ReviewsSection';
+import WaitlistCard from '../../components/booking/WaitlistCard';
 import { Avatar, Button, Card, EmptyState, Input, Skeleton } from '../../components/ui';
 import { formatDuration, formatPrice } from '../../utils/format';
 import BookingHero from '../../components/booking/BookingHero';
@@ -229,9 +230,12 @@ function DateTimeStep({ slug, service, staff, staffId, onStaff, date, time, onDa
           ))}
         </div>
       ) : slots.length === 0 ? (
-        <Card className="border-slate-200/80">
-          <EmptyState icon={CalendarX} title={t('booking.noTimesTitle')} description={t('booking.noTimesHint')} />
-        </Card>
+        <>
+          <Card className="border-slate-200/80">
+            <EmptyState icon={CalendarX} title={t('booking.noTimesTitle')} description={t('booking.noTimesHint')} />
+          </Card>
+          {date >= toDateStr(new Date()) && <WaitlistCard slug={slug} service={service} staffId={staffId} date={date} />}
+        </>
       ) : (
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4" role="listbox" aria-label={t('booking.time')}>
           {slots.map((s) => (

@@ -128,7 +128,7 @@ export default function DashboardLayout() {
       </aside>
 
       {/* Mobile top bar + drawer */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/90 px-3 py-3 sm:px-4 backdrop-blur lg:hidden">
         <button onClick={() => setOpen(true)} aria-label={t('layout.openMenu')} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100">
           <Menu size={22} />
         </button>
@@ -156,7 +156,7 @@ export default function DashboardLayout() {
         <NotificationBell />
       </div>
 
-      <main className="lg:pl-64">
+      <main className="min-w-0 overflow-x-clip lg:pl-64">
         <div key={location.pathname} className={`mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${wide ? 'max-w-7xl' : 'max-w-5xl'}`}>
           {business.status === 'suspended' && <SuspendedBanner />}
           <Outlet />

@@ -6,6 +6,7 @@ const businessRepo = require('../repositories/businessRepository');
 const appointmentRepo = require('../repositories/appointmentRepository');
 const { bookForBusiness } = require('./publicBookingService');
 const notificationService = require('./notificationService');
+const waitlistService = require('./waitlistService');
 
 const STATUSES = ['confirmed', 'completed', 'cancelled', 'no_show'];
 const MAX_RANGE_DAYS = 93;
@@ -76,7 +77,7 @@ async function updateStatus(businessId, id, status) {
     throw AppError.badRequest('Please fix the highlighted fields.', { status: `Status must be one of: ${STATUSES.join(', ')}.` });
   }
 
-  const previousStatus = await withTransaction(async (client) => {
+  const previous = await withTransaction(async (client) => {
     await businessRepo.lockForBooking(client, businessId);
     const current = await appointmentRepo.lockById(client, businessId, id);
     if (!current) throw AppError.notFound('Appointment not found.');
@@ -85,10 +86,20 @@ async function updateStatus(businessId, id, status) {
       if (conflict) throw AppError.conflict('This time slot is now taken, so the appointment cannot be restored.', 'SLOT_TAKEN');
     }
     await appointmentRepo.updateStatus(client, businessId, id, status);
-    return current.status;
+    return current;
   });
   // Only a real change notifies the customer (re-sending the same status is a no-op).
+  const previousStatus = previous.status;
   if (previousStatus !== status) await notificationService.notifyStatusChanged(id, status);
+  // A confirmed booking that becomes cancelled frees its slot for the waitlist.
+  if (status === 'cancelled' && previousStatus !== 'cancelled') {
+    await waitlistService.notifyWaitlistForFreedSlot({
+      businessId,
+      staffId: previous.staffId,
+      startAt: previous.startAt,
+      customerId: previous.customerId,
+    });
+  }
   return { appointment: await appointmentRepo.findDetailed(null, businessId, id) };
 }
 

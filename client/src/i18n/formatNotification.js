@@ -13,6 +13,7 @@ const RULES = [
   { key: 'appointmentCancelled', re: /^Your appointment at (.+) was cancelled$/, vars: ['business'] },
   { key: 'appointmentRestored', re: /^Your appointment at (.+) was restored$/, vars: ['business'] },
   { key: 'newReview', re: /^New (\d)★ verified review from (.+)$/, vars: ['rating', 'customer'] },
+  { key: 'waitlistSlotOpened', re: /^A slot opened up at (.+) on (\w{3}, \w{3} \d{1,2}) — book now!$/, vars: ['business', 'when'] },
   { key: 'reviewReply', re: /^(.+) replied to your review$/, vars: ['business'] },
 ];
 
@@ -24,6 +25,8 @@ function localizeWhen(when, lng) {
   if (lng !== 'tr') return when;
   let m = when.match(/^(\w{3}), (\w{3}) (\d{1,2}) at (\d{2}:\d{2})$/);
   if (m && WEEKDAYS[m[1]] && MONTHS[m[2]]) return `${m[3]} ${MONTHS[m[2]]} ${WEEKDAYS[m[1]]}, ${m[4]}`;
+  m = when.match(/^(\w{3}), (\w{3}) (\d{1,2})$/);
+  if (m && WEEKDAYS[m[1]] && MONTHS[m[2]]) return `${m[3]} ${MONTHS[m[2]]} ${WEEKDAYS[m[1]]}`;
   m = when.match(/^(today|tomorrow) at (\d{2}:\d{2})$/);
   if (m) return `${m[1] === 'today' ? 'bugün' : 'yarın'} ${m[2]}`;
   m = when.match(/^(\w{3}) at (\d{2}:\d{2})$/);

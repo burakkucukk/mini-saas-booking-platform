@@ -202,6 +202,10 @@
       "reviewReply": {
         "title": "Yorum yanıtı",
         "message": "{{business}} yorumunuza yanıt verdi"
+      },
+      "waitlistSlotOpened": {
+        "title": "Bir saat boşaldı",
+        "message": "{{business}} işletmesinde {{when}} için bir saat boşaldı — hemen randevu alın!"
       }
     }
   },
@@ -905,5 +909,26 @@
     "tooShort": "Şifre en az 8 karakter olmalı.",
     "mismatch": "Şifreler eşleşmiyor.",
     "sameAsOld": "Yeni şifre mevcut şifreden farklı olmalı."
+  },
+  "waitlist": {
+    "title": "Gün dolu — boşluk olursa haber verelim mi?",
+    "activeTitle": "Bildirim açık",
+    "hint": "Bu gün için bekleme listesine katılın; iptal edilen veya ertelenen bir randevu yer açtığında uygulama içinde bildirim alın.",
+    "activeHint": "Bu gün için bekleme listesindesiniz. Bir saat boşalırsa uygulamada haber vereceğiz.",
+    "loginHint": "Boşluk olduğunda haberdar olmak için müşteri hesabıyla giriş yapın.",
+    "customerOnly": "Yalnızca müşteri hesapları bekleme listesine katılabilir. Lütfen müşteri hesabıyla giriş yapın.",
+    "loginCta": "Bildirim için giriş yap",
+    "join": "Boşluk olursa bildirim gönder",
+    "leave": "Bildirim açık — Bekleme listesinden çık",
+    "joined": "Bekleme listesindesiniz. Boşluk olursa haber vereceğiz.",
+    "left": "Bekleme listesinden çıktınız.",
+    "tab": "Bekleme listesi",
+    "emptyTitle": "Henüz bekleme listeniz yok",
+    "emptyHint": "Bir gün tamamen doluysa randevu sayfasında “Boşluk olursa bildirim gönder” butonuna dokunun.",
+    "anyStaff": "Fark etmez",
+    "notified": "Saat açıldı",
+    "waiting": "Bekliyor",
+    "bookNow": "Randevu al",
+    "leaveShort": "Çık"
   }
 }

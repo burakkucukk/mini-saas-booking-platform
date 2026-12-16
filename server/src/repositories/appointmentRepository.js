@@ -118,11 +118,11 @@ async function findDetailed(db, businessId, id) {
 /** Locks one appointment row inside a transaction; null when it does not belong to the business. */
 async function lockById(client, businessId, id) {
   const { rows } = await client.query(
-    'SELECT id, staff_id, status, start_at, end_at FROM appointments WHERE id = $2 AND business_id = $1 FOR UPDATE',
+    'SELECT id, staff_id, customer_id, status, start_at, end_at FROM appointments WHERE id = $2 AND business_id = $1 FOR UPDATE',
     [businessId, id]
   );
   const r = rows[0];
-  return r ? { id: r.id, staffId: r.staff_id, status: r.status, startAt: r.start_at, endAt: r.end_at } : null;
+  return r ? { id: r.id, staffId: r.staff_id, customerId: r.customer_id, status: r.status, startAt: r.start_at, endAt: r.end_at } : null;
 }
 
 async function updateStatus(client, businessId, id, status) {
