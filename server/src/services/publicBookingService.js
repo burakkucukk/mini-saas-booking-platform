@@ -11,6 +11,7 @@ const blockedDateRepo = require('../repositories/blockedDateRepository');
 const workingHoursRepo = require('../repositories/workingHoursRepository');
 const appointmentRepo = require('../repositories/appointmentRepository');
 const photoRepo = require('../repositories/photoRepository');
+const waitlistRepo = require('../repositories/waitlistRepository');
 const notificationService = require('./notificationService');
 
 const MS_PER_MIN = 60000;
@@ -194,9 +195,21 @@ async function bookForBusiness(business, input, customerId = null) {
   };
 }
 
+/** The booking is already committed, so a waitlist failure is only logged. */
+async function closeWaitlistAfterBooking(businessId, customerId, targetDate) {
+  try {
+    await waitlistRepo.cancelForBooking({ businessId, customerId, targetDate });
+  } catch (err) {
+    console.error('Waitlist cleanup failed:', err.message);
+  }
+}
+
 /** Public booking: the business is resolved from the URL slug. */
 async function createAppointment(slug, input, customerId = null) {
-  const result = await bookForBusiness(await requireBusiness(slug), input, customerId);
+  const business = await requireBusiness(slug);
+  const result = await bookForBusiness(business, input, customerId);
+  // result.appointment.date is the Europe/Istanbul calendar date of the booking.
+  if (customerId) await closeWaitlistAfterBooking(business.id, customerId, result.appointment.date);
   await notificationService.notifyBookingCreated(result.appointment.id);
   return result;
 }

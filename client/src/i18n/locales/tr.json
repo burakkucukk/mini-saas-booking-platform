@@ -534,7 +534,9 @@
     "openCalendar": "Takvimi aç",
     "nextStep": "Sonraki adım:",
     "nextStepText": "müşterilerinizin randevu alabilmesi için ilk hizmetinizi ekleyin.",
-    "addService": "Hizmet ekle"
+    "addService": "Hizmet ekle",
+    "waitlistTitle": "Bekleme listesi",
+    "waitlistEmpty": "Boşluk bekleyen müşteri yok."
   },
   "qr": {
     "title": "Randevu Sayfanızı Paylaşın",

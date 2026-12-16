@@ -534,7 +534,9 @@
     "openCalendar": "Open calendar",
     "nextStep": "Next step:",
     "nextStepText": "add your first service so clients have something to book.",
-    "addService": "Add a service"
+    "addService": "Add a service",
+    "waitlistTitle": "Waitlist",
+    "waitlistEmpty": "No customers are waiting for a slot."
   },
   "qr": {
     "title": "Share Your Booking Page",

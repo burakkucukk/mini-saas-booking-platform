@@ -183,6 +183,12 @@ const paths = {
 
   // ---------------------------------------------------------------- Business owner
   '/business/dashboard': { get: op('Business Owner', 'Dashboard KPIs', { ok: [200, 'Dashboard', obj()], errors: [403] }) },
+  '/business/waitlist': {
+    get: op('Business Owner', 'Active waitlist of the own business (today onwards)', {
+      ok: [200, 'Waitlist', obj({ entries: arr(obj({ id: int(), targetDate: str({ format: 'date' }), serviceTitle: str(), staffName: str({ nullable: true }), customerName: str(), createdAt: str({ format: 'date-time' }) })), total: int() })],
+      errors: [403],
+    }),
+  },
   '/business/profile': {
     get: op('Business Owner', 'Business profile', { ok: [200, 'Profile', obj({ business: obj() })], errors: [403] }),
     put: op('Business Owner', 'Update profile / settings', { body: jsonBody(obj({ name: str(), category: str(), address: str(), phone: str(), bio: str(), latitude: num(), longitude: num(), accentColor: str({ example: '#4f46e5' }) })), ok: [200, 'Updated', obj({ business: obj() })], errors: [400, 403] }),

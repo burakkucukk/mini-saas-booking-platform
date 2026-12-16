@@ -5,7 +5,7 @@ A full-stack, multi-tenant appointment and customer management platform for loca
 [![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Tests](https://img.shields.io/badge/Jest-190%20tests-C21325?logo=jest&logoColor=white)](#running-tests--quality-checks)
+[![Tests](https://img.shields.io/badge/Jest-192%20tests-C21325?logo=jest&logoColor=white)](#running-tests--quality-checks)
 [![CI](https://github.com/burakkucukk/mini-saas-booking-platform/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 
 **[Live Demo](https://mini-saas-booking-platform.onrender.com)** · **[Interactive API Docs (Swagger UI)](https://mini-saas-booking-platform.onrender.com/api/docs)**
@@ -71,7 +71,7 @@ A full-stack, multi-tenant appointment and customer management platform for loca
 | **Frontend** | React 19, Vite, Tailwind CSS, React Router, Recharts, Leaflet, `i18next` / `react-i18next`, Google Identity Services |
 | **Backend** | Node.js, Express 5, layered **Controller → Service → Repository** architecture, JWT, bcrypt, Helmet, express-rate-limit, Multer, Swagger UI |
 | **Database** | PostgreSQL (NeonDB in production): 15 tables created by 10 ordered SQL migrations in `server/db/migrations/`, plus a demo seed |
-| **DevOps & QA** | Docker Compose, Render Blueprint (`render.yaml`), GitHub Actions CI, Jest (14 suites, 190 tests) |
+| **DevOps & QA** | Docker Compose, Render Blueprint (`render.yaml`), GitHub Actions CI, Jest (14 suites, 192 tests) |
 
 ---
 

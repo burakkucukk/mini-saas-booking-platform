@@ -53,7 +53,7 @@ beforeAll(async () => {
   const profile = (await call('GET', `/public/${SLUG}`)).body;
   service = profile.services.find((s) => s.durationMin === 30);
   staff = profile.staff;
-  days = await findFreeDays(5);
+  days = await findFreeDays(7);
 });
 
 afterAll(async () => {
@@ -104,6 +104,54 @@ describe('listing and leaving', () => {
     expect((await call('DELETE', `/customer/waitlist/${created.id}`, { token: b.token })).status).toBe(404);
     expect((await call('DELETE', `/customer/waitlist/${created.id}`, { token: a.token })).status).toBe(200);
     expect(await wlStatus(created.id)).toBe('cancelled');
+  });
+});
+
+describe('booking closes the waitlist', () => {
+  it("cancels the booker's active and notified entries for that day only", async () => {
+    const { date, slots } = days[5];
+    const active = (await join(a.token, date, null)).body.entry;
+    const otherDay = (await join(a.token, days[6].date, null)).body.entry;
+    const otherCustomer = (await join(b.token, date, null)).body.entry;
+    const otherService = (await call('GET', `/public/${SLUG}`)).body.services.find((s) => s.id !== service.id);
+    const notified = (await call('POST', '/customer/waitlist', { token: a.token, body: { slug: SLUG, serviceId: otherService.id, date } })).body.entry;
+    await pool.query("UPDATE waitlist_entries SET status = 'notified', notified_at = NOW() WHERE id = $1", [notified.id]);
+
+    expect((await book(a.token, date, slots[0], staff[0].id)).status).toBe(201);
+
+    expect(await wlStatus(active.id)).toBe('cancelled');
+    expect(await wlStatus(notified.id)).toBe('cancelled');
+    expect(await wlStatus(otherDay.id)).toBe('active');
+    expect(await wlStatus(otherCustomer.id)).toBe('active');
+  });
+});
+
+describe('owner waitlist view', () => {
+  it('shows only the own business, only active upcoming entries, and rejects non-owners', async () => {
+    const mine = (await join(c.token, days[6].date, staff[0].id)).body.entry;
+    const gone = (await join(b.token, days[6].date, null)).body.entry;
+    await call('DELETE', `/customer/waitlist/${gone.id}`, { token: b.token });
+
+    const res = await call('GET', '/business/waitlist', { token: owner.token });
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(res.body.entries.length);
+    expect(res.body.entries.find((e) => e.id === mine.id)).toMatchObject({
+      targetDate: days[6].date,
+      serviceTitle: service.title,
+      staffName: staff[0].name,
+      customerName: 'WL Customer c',
+    });
+    expect(res.body.entries.map((e) => e.id)).not.toContain(gone.id);
+
+    // Another owner sees none of it, even when trying to name the business.
+    const other = (await call('POST', '/auth/login', { body: { email: 'dietitian@demo.com', password: 'Demo1234!' } })).body;
+    const { rows } = await pool.query('SELECT id FROM businesses WHERE slug = $1', [SLUG]);
+    const foreign = await call('GET', `/business/waitlist?businessId=${rows[0].id}`, { token: other.token });
+    expect(foreign.status).toBe(200);
+    expect(foreign.body.entries.map((e) => e.id)).not.toContain(mine.id);
+
+    expect((await call('GET', '/business/waitlist', { token: c.token })).status).toBe(403);
+    expect((await call('GET', '/business/waitlist')).status).toBe(401);
   });
 });
 

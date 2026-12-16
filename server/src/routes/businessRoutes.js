@@ -35,6 +35,7 @@ router.post('/blocked-dates', controller.createBlockedDate);
 router.delete('/blocked-dates/:id', controller.deleteBlockedDate);
 
 router.get('/dashboard', controller.getDashboard);
+router.get('/waitlist', controller.listWaitlist);
 
 router.get('/appointments', controller.listAppointments);
 router.post('/appointments', controller.createAppointment);

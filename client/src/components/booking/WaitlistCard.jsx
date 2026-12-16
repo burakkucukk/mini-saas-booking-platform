@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BellOff, BellRing } from 'lucide-react';
 import api, { parseError } from '../../api/client';
@@ -11,6 +11,7 @@ import { Button, Card } from '../ui';
 export default function WaitlistCard({ slug, service, staffId, date, hasSlots = false }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const { pathname, search } = useLocation();
   const { isAuthenticated, isCustomer } = useAuth();
   const [entry, setEntry] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -71,7 +72,7 @@ export default function WaitlistCard({ slug, service, staffId, date, hasSlots = 
           </p>
           <div className="mt-3">
             {!isAuthenticated ? (
-              <Link to="/login" className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+              <Link to={`/login?redirect=${encodeURIComponent(pathname + search)}`} className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
                 {t('waitlist.loginCta')}
               </Link>
             ) : isCustomer ? (

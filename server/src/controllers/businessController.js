@@ -9,6 +9,7 @@ const reviewService = require('../services/reviewService');
 const profileService = require('../services/profileService');
 const billingService = require('../services/billingService');
 const analyticsService = require('../services/analyticsService');
+const waitlistService = require('../services/waitlistService');
 const { idParam } = require('../utils/validators');
 
 // businessId always comes from the verified JWT (req.user), never from the client.
@@ -106,6 +107,10 @@ async function getDashboard(req, res) {
   res.json(await dashboardService.getDashboard(req.user.businessId));
 }
 
+async function listWaitlist(req, res) {
+  res.json(await waitlistService.listForBusiness(req.user.businessId));
+}
+
 async function listAppointments(req, res) {
   res.json(await appointmentService.list(req.user.businessId, req.query));
 }
@@ -167,7 +172,7 @@ async function exportCustomers(req, res) {
 
 module.exports = { getBilling, changePlan, getAnalytics, exportAppointments, exportCustomers, listReviews, replyToReview,
   getProfile, updateProfile, uploadCover, removeCover, addPhotos, setPhotoCover, reorderPhotos, removePhoto,
-  getDashboard, listAppointments, createAppointment, updateAppointmentStatus, updateAppointmentNotes,
+  getDashboard, listWaitlist, listAppointments, createAppointment, updateAppointmentStatus, updateAppointmentNotes,
   listCustomers, getCustomerAppointments,
   listServices, createService, updateService, deleteService,
   getSchedule, updateSchedule,

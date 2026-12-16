@@ -59,6 +59,38 @@ async function cancelForCustomer(customerId, id) {
   return rowCount > 0;
 }
 
+/** The customer booked that day: closes their open entries (any service) for this business. */
+async function cancelForBooking({ businessId, customerId, targetDate }) {
+  await query(
+    `UPDATE waitlist_entries SET status = 'cancelled'
+     WHERE business_id = $1 AND customer_id = $2 AND target_date = $3::date AND status IN ('active', 'notified')`,
+    [businessId, customerId, targetDate]
+  );
+}
+
+/** Active entries of one business from `today` on, soonest date first (owner view: no contact details). */
+async function listActiveForBusiness(businessId, today) {
+  const { rows } = await query(
+    `SELECT w.id, to_char(w.target_date, 'YYYY-MM-DD') AS target_date, w.created_at,
+            sv.title AS service_title, st.name AS staff_name, u.name AS customer_name
+     FROM waitlist_entries w
+     JOIN services sv ON sv.id = w.service_id
+     JOIN users u ON u.id = w.customer_id
+     LEFT JOIN staff st ON st.id = w.staff_id
+     WHERE w.business_id = $1 AND w.status = 'active' AND w.target_date >= $2::date
+     ORDER BY w.target_date, w.created_at, w.id`,
+    [businessId, today]
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    targetDate: r.target_date,
+    serviceTitle: r.service_title,
+    staffName: r.staff_name,
+    customerName: r.customer_name,
+    createdAt: r.created_at,
+  }));
+}
+
 /**
  * Atomically flips matching active entries to 'notified' and returns who must be told.
  * A staff-specific entry matches only that staff member; staff_id NULL matches any freed staff member.
@@ -75,4 +107,4 @@ async function claimMatching({ businessId, targetDate, staffId, excludeCustomerI
   return rows.map((r) => ({ id: r.id, customerId: r.customer_id }));
 }
 
-module.exports = { findById, insertActive, listForCustomer, cancelForCustomer, claimMatching };
+module.exports = { findById, insertActive, listForCustomer, cancelForCustomer, cancelForBooking, listActiveForBusiness, claimMatching };

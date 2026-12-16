@@ -65,6 +65,11 @@ async function leave(customerId, id) {
   return { cancelled: true };
 }
 
+async function listForBusiness(businessId) {
+  const entries = await waitlistRepo.listActiveForBusiness(businessId, nowInZone().date);
+  return { entries, total: entries.length };
+}
+
 /**
  * A slot was freed (cancel / reschedule / owner cancel): notifies matching waitlist customers.
  * Never throws - the cancel / reschedule that triggered it must not fail because of the waitlist.
@@ -93,4 +98,4 @@ async function notifyWaitlistForFreedSlot({ businessId, staffId, startAt, custom
   }
 }
 
-module.exports = { join, list, leave, notifyWaitlistForFreedSlot };
+module.exports = { join, list, leave, listForBusiness, notifyWaitlistForFreedSlot };

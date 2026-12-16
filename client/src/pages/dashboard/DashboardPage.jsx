@@ -10,6 +10,7 @@ import StatusBadge from '../../components/appointments/StatusBadge';
 import { formatClock, formatDateShort } from '../../utils/dates';
 import { formatPrice, greetingName } from '../../utils/format';
 import BookingQrCard from './BookingQrCard';
+import WaitlistOverviewCard from './WaitlistOverviewCard';
 
 const TONES = {
   indigo: 'bg-indigo-50 text-indigo-600',
@@ -130,6 +131,8 @@ export default function DashboardPage() {
           <UpcomingList items={data.upcoming} />
         )}
       </Card>
+
+      <WaitlistOverviewCard />
 
       <div className="mt-6">
         <BookingQrCard />
